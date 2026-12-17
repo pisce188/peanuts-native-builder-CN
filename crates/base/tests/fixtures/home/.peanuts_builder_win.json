@@ -9,6 +9,7 @@
   "backupSaves": "on",
   "continueSaves": "on",
   "liveLog": "off",
+  "lang": "system",
   "future": {
     "from": "a newer builder",
     "list": [
