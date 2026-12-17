@@ -792,6 +792,7 @@ QtObject {
         [new RegExp("^Supported: (.*?)\\. Add that update, or turn on Any update version under Advanced\\.$", "g"), "支持版本：$1。请添加该更新，或在「高级」中开启「任意更新版本」。"],
         [new RegExp("^Pack folder not found: (.*)$", "g"), "找不到包文件夹：$1"],
         [new RegExp("^the folder it runs in is missing: (.*)$", "g"), "运行文件夹不存在：$1"],
+        [new RegExp("^([0-9][0-9.,]*)\\s+of\\s+([0-9][0-9.,]*)$", "g"), "$1 / $2"],
         [new RegExp("^The device path (.*?) is refused: it must be absolute, at least (.*?) names deep, with no empty, \\. or \\.\\. part$", "g"), "设备路径 $1 被拒绝：它必须是绝对的，至少 $2 名称深，没有空，.或..部分"],
         [new RegExp("^(.*?) task(.*?) to go\\. The Tasks list carries on when you close this, also after the cable was pulled$", "g"), "$1 任务$2 进行。当您关闭此任务列表时，任务列表也会继续，在拉动电缆后也是如此"],
         [new RegExp("^(.*?) needs the console's own fonts\\. The app asks for the firmware when you start it\\.$", "g"), "$1 需要控制台自己的字体。该应用在您启动时会询问固件。"],
