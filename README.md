@@ -1,139 +1,144 @@
-<!-- Developed by @davdxpx -->
-<h1 align="center">Peanuts Native Builder</h1>
+<!-- Based on davdxpx/peanuts-native-builder (GPL-3.0-only) -->
+<h1 align="center">Peanuts Native Builder（简体中文版）</h1>
 
 <p align="center">
-  Builds <a href="https://github.com/igawa6/peanuts-native">Peanuts Native</a> packs on a Windows or Linux PC and looks after the Android devices that play them.
+  在 Windows 或 Linux 电脑上构建 <a href="https://github.com/igawa6/peanuts-native">Peanuts Native</a> 包，并管理运行它们的 Android 设备。
 </p>
 
 <p align="center">
-  <a href="https://github.com/davdxpx/peanuts-native-builder/releases/latest"><img alt="latest release" src="https://img.shields.io/github/v/release/davdxpx/peanuts-native-builder?label=release&color=brightgreen"></a>
-  <a href="https://github.com/davdxpx/peanuts-native-builder/releases"><img alt="downloads" src="https://img.shields.io/github/downloads/davdxpx/peanuts-native-builder/total"></a>
-  <a href="LICENSE"><img alt="license" src="https://img.shields.io/github/license/davdxpx/peanuts-native-builder?color=blue"></a>
-  <img alt="platform" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64%20%7C%20Linux%20x86__64-0078D6">
+  <a href="https://github.com/davdxpx/peanuts-native-builder/releases/latest"><img alt="上游最新版本" src="https://img.shields.io/github/v/release/davdxpx/peanuts-native-builder?label=release&color=brightgreen"></a>
+  <a href="https://github.com/davdxpx/peanuts-native-builder/releases"><img alt="上游下载量" src="https://img.shields.io/github/downloads/davdxpx/peanuts-native-builder/total"></a>
+  <a href="LICENSE"><img alt="许可证" src="https://img.shields.io/github/license/davdxpx/peanuts-native-builder?color=blue"></a>
+  <img alt="平台" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64%20%7C%20Linux%20x86__64-0078D6">
 </p>
 
 <p align="center">
-  <img src="docs/builder-tasks.png" alt="Tasks: a game building, its copies to an AYN Thor and a Pixel 8 waiting beside it" width="760">
+  <img src="docs/builder-tasks.png" alt="任务页：正在构建的游戏，以及旁边等待同步的 AYN Thor 和 Pixel 8" width="760">
 </p>
 
-A PC builds a game much faster than a phone. Drop your game on the window, build it, and the builder copies it to
-every device that should have it, keeps their saves backed up and tells you when a game stopped.
+电脑构建游戏比手机快得多。把游戏拖到窗口里，点击构建，构建器就会把它复制到每一台需要的设备上，同时备份它们的存档，并在游戏停止运行时告诉你。
 
-## 简体中文 / Simplified Chinese
+> 本文件是本分支的简体中文 README；英文原文见上游仓库 [davdxpx/peanuts-native-builder](https://github.com/davdxpx/peanuts-native-builder)。本分支在上游基础上加入了简体中文 / English 双语层，详见下一节。
 
-This fork adds a Simplified Chinese / English bilingual layer over the upstream window. It follows the system language
-and can be switched at **Settings › Look › Language** (`跟随系统` / `简体中文` / `English`). English stays available and is
-the fallback for anything not yet translated. Upstream `gui/qml` is kept untouched; see [l10n/README.md](l10n/README.md)
-for the translation layout, the update workflow after merging a new upstream release, and
-`python3 -m tools.l10n.sync --report`.
+## 简体中文 / English
 
-## Download
+本分支在官方界面上增加了**简体中文 / English 双语层**：
 
-Get the newest version from the **[latest release](https://github.com/davdxpx/peanuts-native-builder/releases/latest)**.
-Take the file for your PC:
+- 默认跟随系统语言；系统语言为中文时显示简体中文，其他语言回退英文；
+- 可在 **设置 › 外观 › 语言** 中实时切换 **跟随系统 / 简体中文 / English**，无需重启；
+- 语言选择保存在构建器的设置文件中（`lang` 字段）；
+- 未翻译或未匹配的文本会原样回退英文，不影响构建功能；
+- 上游 `gui/qml/` 保持原样，本地化由工具生成到 `gui/qml-zh/` 后参与编译，方便持续合并上游更新。
 
-| File | Take it if |
+翻译文件、动态文案规则、更新流程与工具用法见 [l10n/README.md](l10n/README.md)。上游发布新版本后，合并并运行：
+
+```sh
+python3 -m tools.l10n.sync --add-missing --report
+# 在 l10n/zh_CN.tsv 和 l10n/zh_CN.patterns.tsv 中补充/校对译文
+python3 -m tools.l10n.sync --strict
+```
+
+## 下载
+
+### 本分支（含简体中文）
+
+本分支的 Windows 构建由 GitHub Actions 工作流 [Build Windows Standalone Builder](.github/workflows/build-windows.yml) 完成，可在本仓库的 [Actions 页面](https://github.com/pisce188/peanuts-native-builder-CN/actions) 打开最近一次成功运行，下载 `windows-files` 产物；其中包含：
+
+- `PeanutsBuilder-Windows-Portable-<版本>.zip`：免安装便携包
+- `PeanutsBuilder-Setup-<版本>.exe`：安装版
+- `packer-<上游提交>.zip`：打包器套件（一般无需手动下载，构建器会按提示获取）
+
+构建产物为未签名文件；Windows SmartScreen 可能会提示，请选择「更多信息」→「仍要运行」。
+
+### 上游官方发布
+
+不使用中文界面时，也可以从 **[上游最新发布](https://github.com/davdxpx/peanuts-native-builder/releases/latest)** 下载官方英文版。按你的电脑选择文件：
+
+| 文件 | 适用情况 |
 |---|---|
-| **Setup** (`.exe`) | You want it installed on Windows. It installs for your user only, no admin rights needed, with a Start menu entry and a desktop icon, and keeps itself up to date. |
-| **Portable** (`.zip`) | You want nothing installed on Windows. Unpack it into a folder anywhere, also on a USB stick, and start `PeanutsBuilder.exe`. It updates itself in that folder. |
-| **AppImage** (`.AppImage`) | You use Linux. Make the file executable (its Properties, or `chmod +x`) and start it: nothing to install, no root. It updates itself where it is, and asks once whether to go into the app menu. |
+| **Setup**（`.exe`） | 希望在 Windows 上安装。只为当前用户安装，无需管理员权限，带开始菜单项和桌面图标，并会自动保持更新。 |
+| **Portable**（`.zip`） | 希望在 Windows 上免安装。解压到任意文件夹（也可以放在 U 盘）后运行 `PeanutsBuilder.exe`。它会在该文件夹内自行更新。 |
+| **AppImage**（`.AppImage`） | 使用 Linux。给文件添加执行权限（在属性中设置，或执行 `chmod +x`）后运行：无需安装、无需 root。它会在所在位置自行更新，并询问一次是否加入应用菜单。 |
 
-- **Windows 10 or 11, 64-bit, or Linux on 64-bit x86** with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 and
-  newer), X11 or Wayland. The download is small: the builder, its window and adb. Before the first build it
-  asks to fetch the packer kit (the packer, the shader translator, Python and .NET) once, and each game's build kit
-  when you build that game. **Settings › Kits** shows them and removes the ones you no longer need.
-- **The files are not signed.** If Windows says "Windows protected your PC", choose **More info**, then **Run anyway**.
-- **USB on Linux** needs the udev rules for Android: `android-sdk-platform-tools-common` on Debian and Ubuntu,
-  `android-udev` on Arch. Without them the device's card says so. On Linux the builder keeps its data in
-  `~/.local/share/PeanutsNativeBuilder` and its settings in `~/.config/PeanutsNativeBuilder`.
-- **Bring your own `prod.keys` and game dumps.** The builder contains no keys, firmware or game files and never
-  downloads any. It only builds games you dumped from your own console.
+通用说明：
 
-## What it does
+- **系统要求**：64 位 Windows 10 或 11；或 64 位 x86 Linux，glibc 2.35 或更新（Ubuntu 22.04、Debian 12、Fedora 36 及更新版本），X11 或 Wayland。下载包很小，只包含构建器、窗口和 adb。首次构建前，它会请求下载一次打包器套件（打包器、着色器转换器、Python 和 .NET），之后在构建某个游戏时下载该游戏的构建套件。**设置 › 配套套件** 会列出它们，并可移除不再需要的套件。
+- **文件未签名**：如果 Windows 提示「Windows 已保护你的电脑」，请选择 **更多信息**，再选择 **仍要运行**。
+- **Linux 上的 USB 需要 Android 的 udev 规则**：Debian/Ubuntu 安装 `android-sdk-platform-tools-common`，Arch 安装 `android-udev`。缺少时设备卡片会给出提示。Linux 上构建器的数据保存在 `~/.local/share/PeanutsNativeBuilder`，设置保存在 `~/.config/PeanutsNativeBuilder`。
+- **请自备 `prod.keys` 和游戏转储**：构建器不包含任何密钥、固件或游戏文件，也绝不会下载这些内容。它只构建你自己从主机转储出的游戏。
 
-### Build
+## 功能
 
-<img src="docs/builder-ready.png" alt="A game recognised from its files, ready to build" width="560">
+### 构建
 
-- **Drop a game.** Drop `.nsp`, `.xci`, `.nsz`, `.xcz` or `.nup` files, or a dump folder, on the window.
-- **See it before you build.** Its picture, version and DLC, whether that version is supported and whether there is
-  enough space.
-- **The update it is missing.** When a version is not supported, the Build page names the update it needs and
-  finds it next to the game, in your watched folders or in the library. **Add update or DLC** adds it by hand.
-- **Several in a row.** Drop five games, or a folder of them, and they build one after another in **Tasks**. The list
-  is still there after a restart.
-- **Library.** Every pack you built, with what made it and whether it is out of date. Copy, export or build it again
-  from its card.
+<img src="docs/builder-ready.png" alt="从文件中识别出游戏，可以开始构建" width="560">
 
-### Devices
+- **拖放游戏**：把 `.nsp`、`.xci`、`.nsz`、`.xcz` 或 `.nup` 文件，或者转储文件夹，拖到窗口上。
+- **构建前先确认**：显示游戏图片、版本和 DLC，是否支持该版本，以及空间是否充足。
+- **缺少的更新**：版本不受支持时，构建页面会指出需要的更新，并在游戏旁边、监视的文件夹或库中查找它。**添加更新或 DLC** 可以手动添加。
+- **连续构建多个游戏**：一次拖入五个游戏或整个文件夹，它们会在 **任务** 中依次构建。即使重启，任务列表仍会保留。
+- **库**：列出你构建过的每个包，以及它是用什么构建的、是否已过期。可在卡片上复制、导出或重新构建。
 
-<img src="docs/builder-plan.png" alt="Bring all devices up to date: what to build and copy for an AYN Thor and a Pixel 8" width="560">
+### 设备
 
-- **Know every device.** Plug in a phone or a handheld, or pair it over Wi-Fi. For each game on it you see whether it
-  is ready, has an update waiting or needs a build, also while the device is away.
-- **Bring it up to date.** One button plans what to build and copy, what fits and how long it takes. Each game is
-  built once and copied to every device that needs it.
-- **Copies that resume.** Only what changed is sent, a pulled cable is no problem, and no game is left half copied.
-- **On the device.** While a device is plugged in, its Peanuts Native can show what the PC is doing for it and
-  fetch games from the PC with one tap, once the app supports it.
+<img src="docs/builder-plan.png" alt="让所有设备更新到最新：为 AYN Thor 和 Pixel 8 规划要构建和复制的内容" width="560">
 
-### Saves and setup
+- **认识每台设备**：插入手机或掌机，或通过 Wi-Fi 配对。对设备上的每个游戏，都能看到它已就绪、有更新在等待还是需要构建，即使设备已拔下也能查看。
+- **一键更新到最新**：一个按钮即可规划要构建和复制的内容、哪些放得下以及需要多久。每个游戏只构建一次，再复制到所有需要的设备。
+- **可断点续传的复制**：只发送发生变化的部分，拔掉数据线也不怕，不会留下复制了一半的游戏。
+- **设备端联动**：设备插入期间，其上的 Peanuts Native 可以显示电脑正在为它做什么，并在应用支持后一键从电脑获取游戏。
 
-<img src="docs/builder-saves.png" alt="The save backups of a game from an AYN Thor and a Pixel 8" width="560">
+### 存档与初始化
 
-- **Backups.** Each time a device connects, and after a game on it is closed, the saves that changed are backed up on
-  the PC.
-- **Restore.** Put an earlier save back, or take one to another device. The device's own save is backed up first.
-- **Continue on another device.** Played on the Thor, now the Pixel is plugged in? The builder offers to put the
-  newer save on it, and asks which one when both changed.
-- **Set up a new device.** Plug it in and press **Set up**: it installs the official Peanuts Native, then copies the
-  games that fit and your saves. **Like my Thor** takes the games you played last on another device.
+<img src="docs/builder-saves.png" alt="AYN Thor 和 Pixel 8 上某个游戏的存档备份" width="560">
 
-### When something goes wrong
+- **备份**：每次设备连接时，以及设备上的游戏关闭后，发生变化的存档都会备份到电脑上。
+- **恢复**：还原较早的存档，或把存档带到另一台设备。设备自己的存档会先被备份。
+- **在另一台设备上继续**：在 Thor 上玩过、现在插上了 Pixel？构建器会提示把较新的存档放到 Pixel 上；如果两边都发生了变化，它会询问使用哪一份。
+- **初始化新设备**：插入设备后点击 **设置**：它会安装官方 Peanuts Native，再复制放得下的游戏和你的存档。**Like my Thor** 会带上你在另一台设备上最近玩过的游戏。
 
-<img src="docs/builder-report-stopped.png" alt="A game that stopped on an AYN Thor, with Make a report" width="560">
+### 出问题时
 
-- **Problem report.** When a game stopped, the builder fetches its log the next time the device is plugged in.
-  **Make a report** puts the log, the device, the app and the pack in one folder, with your folder names and the
-  serial number left out.
-- **Live log.** Follow what Peanuts Native and its game write on the device, as it comes.
+<img src="docs/builder-report-stopped.png" alt="在 AYN Thor 上停止运行的游戏，以及「生成报告」" width="560">
 
-### Watched folders
+- **问题报告**：游戏停止运行后，下次插入设备时构建器会获取它的日志。**生成报告** 会把日志、设备信息、应用和包放进同一个文件夹，并隐去你的文件夹名称和序列号。
+- **实时日志**：实时查看 Peanuts Native 及其游戏在设备上写入的内容。
 
-<img src="docs/builder-watch-notice.png" alt="An update found in a watched folder, offered for an AYN Thor and a Pixel 8" width="560">
+### 监视的文件夹
 
-Add your Downloads folder, or any other. When an update or DLC for a game in your library lands there, the builder
-offers to build it and copy it to every device that has the game. A new game gets a **Build** offer.
+<img src="docs/builder-watch-notice.png" alt="在监视的文件夹中发现更新，并提示用于 AYN Thor 和 Pixel 8" width="560">
 
-## How it works
+添加你的「下载」文件夹或任意其他文件夹。当库中某个游戏的更新或 DLC 出现在其中时，构建器会提示构建它，并复制到所有拥有该游戏的设备。新游戏则会出现 **构建** 提示。
 
-The PC is the workshop: game files, `prod.keys`, built packs and save backups live there, and building happens there.
-A device is the console: it keeps only the games it plays, their packs and their saves.
+## 工作原理
 
-- The builder talks only to the adb server and to the app's own control interface. It starts an adb server only when
-  none runs, and never stops one.
-- It never deletes anything on a device without asking first, naming the files and their size.
-- It never uninstalls the app, and it does nothing on a device while a game runs there.
+电脑是工作台：游戏文件、`prod.keys`、构建出的包和存档备份都保存在电脑上，构建也在电脑上完成。
+设备是主机：只保留它要玩的游戏、这些游戏的包和存档。
 
-## Development
+- 构建器只与 adb 服务器和应用自带的控制接口通信。只有在没有运行 adb 服务器时它才会启动一个，并且从不主动停止已有服务器。
+- 未经询问，它不会删除设备上的任何内容；询问时会列出文件及其大小。
+- 它绝不会卸载应用，也不会在设备上的游戏正在运行时操作该设备。
 
-The builder is a Rust program with a Qt Quick window ([docs/plan/rust.md](docs/plan/rust.md)). The Cargo workspace is
-at the repository root, one crate per job in `crates/`:
+## 开发
 
-| Path | What it is |
+构建器是一个 Rust 程序，窗口使用 Qt Quick（见 [docs/plan/rust.md](docs/plan/rust.md)）。Cargo workspace 位于仓库根目录，`crates/` 下每个 crate 负责一项工作：
+
+| 路径 | 作用 |
 |---|---|
-| `crates/base` | The data folder, the versions, the settings and the files the builder keeps. |
-| `crates/adb` | The adb server's protocol and the app's control interface. |
-| `crates/devices` | Devices, copies, saves, problem reports, set up and the PC link. |
-| `crates/kits` | The packer kit and the build kits. |
-| `crates/build` | Reading game files, builds through the packer kit, watched folders. |
-| `crates/app` | The program: it drives the window in `gui/qml` through cxx-qt. |
-| `gui/qml/` | What the window draws. `Look.qml` has the colours, type and motion. |
-| `tests/` | The tests of the release scripts in `.github/scripts`. |
-| `installer/` | The Windows setup (Inno Setup) and the Linux AppImage's menu entry. |
+| `crates/base` | 数据文件夹、版本、设置和构建器保存的文件。 |
+| `crates/adb` | adb 服务器协议和应用的控制接口。 |
+| `crates/devices` | 设备、复制、存档、问题报告、新设备设置和电脑联动。 |
+| `crates/kits` | 打包器套件和构建套件。 |
+| `crates/build` | 读取游戏文件、通过打包器套件构建、监视文件夹。 |
+| `crates/app` | 程序主体：通过 cxx-qt 驱动 `gui/qml-zh` 中的窗口。 |
+| `gui/qml/` | 上游窗口 QML 原件（本地化时保持不改）。`Look.qml` 定义配色、字体和动效。 |
+| `gui/qml-zh/` | 由本地化工具生成的简体中文覆盖层 QML 树，构建实际使用。 |
+| `l10n/` | 中英词条表、动态文案规则、回归用例与本地化说明。 |
+| `tools/l10n/` | 生成、校验、补词条和扫描候选文案的 Python 工具。 |
+| `tests/` | `.github/scripts` 中发布脚本的测试。 |
+| `installer/` | Windows 安装程序（Inno Setup）和 Linux AppImage 的菜单项。 |
 
-With Rust stable ([rustup](https://rustup.rs)) and Qt 6 (with `qmake` on the PATH) installed, on Windows or Linux (there
-also `libgl1-mesa-dev`, `libxkbcommon-dev` and `libfontconfig1-dev` on Debian and Ubuntu):
+安装 Rust stable（[rustup](https://rustup.rs)）和 Qt 6（`qmake` 在 PATH 中）后，可在 Windows 或 Linux 上构建（Debian/Ubuntu 还需要 `libgl1-mesa-dev`、`libxkbcommon-dev`、`libfontconfig1-dev`）：
 
 ```sh
 cargo build
@@ -142,47 +147,49 @@ cargo fmt --all --check
 cargo clippy --all-targets -- -D warnings
 ```
 
-The tests of `base` and `devices` read files the 1.2 Python builder wrote, kept in their `tests/fixtures/`.
+本地化工具需要 Python 3.9+，只用标准库：
 
-## Roadmap
+```sh
+python3 -m unittest discover -s tools/l10n/tests -t . -v
+python3 -m tools.l10n.sync --check --strict
+python3 -m tools.l10n.sync --add-missing --report   # 合并上游后补充新词条
+```
 
-What is planned is in [docs/plan](docs/plan/README.md).
+注意：
 
-## Privacy
+- 构建时 `crates/app/build.rs` 读取的是 `gui/qml-zh/`，而不是上游 `gui/qml/`。合并上游修改到 `gui/qml/` 后，必须运行 `python3 -m tools.l10n.sync` 重新生成覆盖层；
+- `base` 和 `devices` 的测试会读取 1.2 Python 版构建器写出的文件，保存在各自的 `tests/fixtures/` 中；
+- 若上游改动了 `Main.qml`、`SettingsPage.qml` 或 `BuildPage.qml` 中被锚点补丁定位的几行，`sync` 会报错并指出位置，按报错更新 `tools/l10n/sync.py` 中的 `PATCHES` 即可。
 
-The builder sends nothing about you, your PC or your games anywhere. It connects to:
+## 路线图
 
-- **GitHub**, to look for a new builder version, at most once a day when it starts (**Settings › Updates › Look for
-  updates on start** turns that off) and when you press **Look for updates**; to download an update you chose to
-  install; to fetch the packer and the games' build kits, only after you allowed kit downloads (**Settings › Kits**);
-  and to download the official Peanuts Native app when you set up a device. These are plain downloads: no account and
-  nothing of yours is sent.
-- **Your devices**, through adb on this PC.
+后续计划见 [docs/plan](docs/plan/README.md)。
 
-A problem report is written into a folder on your PC for you to read; the builder never sends it.
+## 隐私
 
-## Code signing policy
+构建器不会向任何地方发送关于你、你的电脑或你的游戏的信息。它只会连接：
 
-The builder's own release files are to be signed through [SignPath Foundation](https://signpath.org)'s free code signing
-for open source projects, once the project is accepted. Until then they are not signed. Signed releases say:
-free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+- **GitHub**：启动时每天最多检查一次新版本（**设置 › 更新 › 启动时检查更新** 可以关闭），以及在你点击 **检查更新** 时检查；下载你选择安装的更新；在你允许下载套件后获取打包器套件和游戏的构建套件（**设置 › 配套套件**）；以及在你设置设备时下载官方 Peanuts Native 应用。这些都是普通下载：不需要账号，也不会发送你的任何数据。
+- **你的设备**：通过这台电脑上的 adb。
 
-- **What is signed:** `PeanutsBuilder.exe`, the setup and the setup's uninstaller, built from this repository by GitHub
-  Actions on GitHub-hosted runners ([build-windows.yml](.github/workflows/build-windows.yml)). Files of other projects
-  that come with the builder (Qt, adb, the Visual C++ runtime, Peanuts Native's importer) are not signed by this project.
-- **Committers and reviewers:** [davdxpx](https://github.com/davdxpx). Changes from anyone else come as pull requests
-  and are reviewed before they are merged.
-- **Approvers:** [davdxpx](https://github.com/davdxpx) approves every signing request.
-- The data the builder updates itself from (`release.json`, `packers.json`) carries a signature of the project's own,
-  made on the maintainer's PC and checked by the builder ([docs/specs/signing.md](docs/specs/signing.md)).
+问题报告只会写入你电脑上的文件夹供你查看，构建器绝不会发送它。
 
-## Credits and licence
+## 代码签名
 
-- The window is made with [Qt](https://www.qt.io) 6, licensed under the LGPL-3.0, and driven from Rust with
-  [CXX-Qt](https://github.com/KDAB/cxx-qt).
-- The icons and the peanut come from [Peanuts Native](https://github.com/igawa6/peanuts-native).
-- Copyright (C) 2026 davdxpx. The builder is released under the [GNU General Public License v3.0](LICENSE) (GPL-3.0-only).
-  Releases up to 1.4.3 were published under the MIT License. The parts first written by Alliance-Sky keep their MIT
-  notice ([NOTICE](NOTICE)).
+本分支没有配置代码签名，从 Actions 构建的产物均未签名，Windows SmartScreen 可能会提示「Windows 已保护你的电脑」，请选择「更多信息」→「仍要运行」。
 
-Not affiliated with Nintendo.
+上游的签名安排：待项目被 [SignPath Foundation](https://signpath.org) 的开源项目免费代码签名计划接受后，上游自己的发布文件将通过该计划签名；在此之前均未签名。已签署的发布文件会注明：free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org)。
+
+- **签名对象（上游）**：`PeanutsBuilder.exe`、安装程序及其卸载程序，由 GitHub Actions 在 GitHub 托管运行器上从上游仓库构建（[build-windows.yml](.github/workflows/build-windows.yml)）。随构建器一同分发的其他项目文件（Qt、adb、Visual C++ 运行时、Peanuts Native 的导入器）不由该项目签名。
+- **提交者与审核者（上游）**：[davdxpx](https://github.com/davdxpx)。其他人的改动以 pull request 形式提交，审核通过后才会合并。
+- **审批者（上游）**：[davdxpx](https://github.com/davdxpx) 审批每一次签名请求。
+- 构建器用来自动更新的数据（`release.json`、`packers.json`）带有项目自己的签名，由维护者的电脑生成，并由构建器校验（见 [docs/specs/signing.md](docs/specs/signing.md)）。
+
+## 致谢与许可
+
+- 窗口使用 [Qt](https://www.qt.io) 6（LGPL-3.0），并通过 [CXX-Qt](https://github.com/KDAB/cxx-qt) 由 Rust 驱动。
+- 图标和花生形象来自 [Peanuts Native](https://github.com/igawa6/peanuts-native)。
+- 版权所有 (C) 2026 davdxpx。构建器以 [GNU 通用公共许可证 v3.0](LICENSE)（GPL-3.0-only）发布。1.4.3 及之前的版本以 MIT 许可证发布；由 Alliance-Sky 最早编写的部分保留其 MIT 声明（见 [NOTICE](NOTICE)）。
+- 本分支的简体中文覆盖层、翻译词条和 `tools/l10n` 工具同样按 GPL-3.0-only 发布，版权归各自作者所有。
+
+与 Nintendo 无关。
