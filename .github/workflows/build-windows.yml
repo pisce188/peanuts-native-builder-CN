@@ -200,6 +200,17 @@ jobs:
           set -euo pipefail
           IMPORT_SRC=upstream/dm/peanuts/import
           if [ -d upstream/engine/peanuts/import ]; then IMPORT_SRC=upstream/engine/peanuts/import; fi
+          # Chinese Windows paths: peanuts_build.py reads probe stdout as UTF-8, but MinGW's default
+          # ANSI output turns a Chinese path into GBK bytes.  Give the importer a UTF-8 active-code-page
+          # manifest so its argv, printf output and CRT file paths all use UTF-8.
+          cp tools/windows/nximport_cli_utf8.manifest "$IMPORT_SRC/nximport_cli_utf8.manifest"
+          printf '1 24 "%s"\n' "$(cygpath -m "$(cd "$IMPORT_SRC" && pwd)/nximport_cli_utf8.manifest")" > "$IMPORT_SRC/nximport_cli_utf8.rc"
+          cat >> "$IMPORT_SRC/CMakeLists.txt" <<'CMAKE'
+          if(WIN32)
+            enable_language(RC)
+            target_sources(nximport_cli PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/nximport_cli_utf8.rc)
+          endif()
+          CMAKE
           cmake -G "MinGW Makefiles" -S "$IMPORT_SRC" -B build-import -DZLIB_USE_STATIC_LIBS=ON -DZLIB_LIBRARY="$(cygpath -m /ucrt64/lib/libz.a)"
           cmake --build build-import --target nximport_cli -j"$(nproc)"
           # the builder reads game files with it, the packer gets it as --importer
@@ -212,6 +223,20 @@ jobs:
             echo "ERROR: nximport_cli.exe still depends on MSYS2 DLLs!" >&2
             exit 1
           fi
+
+      - name: Check the importer keeps non-ASCII paths as UTF-8
+        shell: pwsh
+        run: |
+          @'
+          import subprocess, sys
+          exe = r"build-import\nximport_cli.exe"
+          path = "E:/中文目录/不存在的游戏.nup"
+          done = subprocess.run([exe, "verify", path], capture_output=True)
+          text = (done.stdout + done.stderr).decode("utf-8")
+          if "中文目录" not in text or "不存在的游戏.nup" not in text:
+              sys.exit("non-ASCII path was not echoed as UTF-8: %r" % text)
+          print(text.strip())
+          '@ | python -
 
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
