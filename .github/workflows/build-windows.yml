@@ -230,12 +230,13 @@ jobs:
           @'
           import subprocess, sys
           exe = r"build-import\nximport_cli.exe"
-          path = "E:/中文目录/不存在的游戏.nup"
+          path = "E:/\u4e2d\u6587\u76ee\u5f55/\u4e0d\u5b58\u5728\u7684\u6e38\u620f.nup"
           done = subprocess.run([exe, "verify", path], capture_output=True)
           text = (done.stdout + done.stderr).decode("utf-8")
-          if "中文目录" not in text or "不存在的游戏.nup" not in text:
+          if "\u4e2d\u6587\u76ee\u5f55" not in text or "\u4e0d\u5b58\u5728\u7684\u6e38\u620f.nup" not in text:
               sys.exit("non-ASCII path was not echoed as UTF-8: %r" % text)
-          print(text.strip())
+          # The CI console is cp1252 on windows-latest; keep the diagnostic ASCII.
+          print(text.strip().encode("ascii", "backslashreplace").decode("ascii"))
           '@ | python -
 
       - name: Install Qt
