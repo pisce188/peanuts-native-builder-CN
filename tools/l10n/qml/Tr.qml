@@ -3,6 +3,7 @@
 // zh_CN, and returns the source unchanged for English or unknown strings.
 // Dynamic sentences are translated by pattern rules whose captured parts are
 // translated too (for example a game or message embedded in a sentence).
+pragma Singleton
 import QtQuick
 
 QtObject {

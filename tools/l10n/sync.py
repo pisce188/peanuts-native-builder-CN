@@ -20,7 +20,7 @@ import shutil
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import Dict, List, Optional, Sequence, Set, Tuple
 
 from .dict import (
     Catalog,
@@ -34,7 +34,6 @@ from .qml import (
     QmlParseError,
     analyze,
     looks_like_ui_text,
-    static_keys,
     tokenize,
     wrap_text,
     _decode_string,
@@ -372,12 +371,16 @@ def _rust_candidates(catalog: Catalog) -> Optional[List[Tuple[str, int, str]]]:
         return found
     for path in sorted(crates.rglob("*.rs")):
         rel = path.relative_to(ROOT).as_posix()
-        if "/tests/" in "/" + rel or rel.endswith("build.rs"):
+        if "/tests/" in "/" + rel or path.name in ("build.rs", "fake.rs"):
             continue
         try:
             text = path.read_text(encoding="utf-8")
         except OSError:
             continue
+        # Inline unit tests are not UI strings; drop them from the review list.
+        marker = text.find("#[cfg(test)]")
+        if marker >= 0:
+            text = text[:marker]
         for line, value in rust_literals(text):
             if not looks_like_ui_text(value):
                 continue
