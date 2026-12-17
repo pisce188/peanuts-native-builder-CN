@@ -216,7 +216,7 @@
 ^adb answered (.*?)\.$	adb 返回了 $1。
 ^the update of (.*?)$	$1 的更新
 ^this builder \((.*?)\)$	这个构建器（$1）
-^(.*?) of leftovers$	$1 剩菜
+^(.*?) of leftovers$	$1 的残留文件
 ^Game folder: (.*?)$	游戏文件夹：$1
 ^The (.*?) is ready$	$1 已准备就绪
 ^(.*?) minutes ago$	$1 分钟前
