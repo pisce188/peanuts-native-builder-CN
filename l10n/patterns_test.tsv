@@ -38,3 +38,6 @@ Peanuts Native	Peanuts Native
 Super Mario Odyssey	Super Mario Odyssey
 AYN Thor	AYN Thor
 有构建任务正在运行	有构建任务正在运行
+Supported: 1.0.0. Add that update, or turn on Any update version under Advanced.	支持版本：1.0.0。请添加该更新，或在「高级」中开启「任意更新版本」。
+The pack itself is finished. Check the cable and that USB debugging is allowed, then build again.	包本身已经构建完成。请检查数据线并确认已允许 USB 调试，然后重新构建。
+Fetching the packer	正在获取打包器
