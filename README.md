@@ -19,6 +19,14 @@
 A PC builds a game much faster than a phone. Drop your game on the window, build it, and the builder copies it to
 every device that should have it, keeps their saves backed up and tells you when a game stopped.
 
+## 简体中文 / Simplified Chinese
+
+This fork adds a Simplified Chinese / English bilingual layer over the upstream window. It follows the system language
+and can be switched at **Settings › Look › Language** (`跟随系统` / `简体中文` / `English`). English stays available and is
+the fallback for anything not yet translated. Upstream `gui/qml` is kept untouched; see [l10n/README.md](l10n/README.md)
+for the translation layout, the update workflow after merging a new upstream release, and
+`python3 -m tools.l10n.sync --report`.
+
 ## Download
 
 Get the newest version from the **[latest release](https://github.com/davdxpx/peanuts-native-builder/releases/latest)**.

@@ -45,7 +45,7 @@ pub const RELEASES_URL: &str = "https://github.com/davdxpx/peanuts-native-builde
 pub const PROJECT_URL: &str = "https://github.com/igawa6/peanuts-native";
 
 /// The settings the window keeps (builder_app.PREFS), in 1.2's keys.
-const PREFS: [&str; 10] = [
+const PREFS: [&str; 11] = [
     "theme",
     "motion",
     "keys",
@@ -56,6 +56,7 @@ const PREFS: [&str; 10] = [
     "backupSaves",
     "continueSaves",
     "liveLog",
+    "lang",
 ];
 
 // ---- Values for the QML ----
@@ -2548,6 +2549,7 @@ fn pref<'a>(s: &'a mut Settings, name: &str) -> Option<&'a mut String> {
         "backupSaves" => &mut s.backup_saves,
         "continueSaves" => &mut s.continue_saves,
         "liveLog" => &mut s.live_log,
+        "lang" => &mut s.lang,
         _ => return None,
     })
 }
@@ -2582,6 +2584,9 @@ fn show_prefs(mut b: Pin<&mut Backend>) {
     };
     if !["System", "Light", "Dark"].contains(&s.theme.as_str()) {
         s.theme = "System".into();
+    }
+    if !["system", "zh_CN", "en"].contains(&s.lang.as_str()) {
+        s.lang = "system".into();
     }
     let mut map = Map::new();
     for name in PREFS {

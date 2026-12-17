@@ -1,0 +1,241 @@
+# 动态文本规则（按顺序匹配，匹配到第一条就返回）。
+# 格式：JavaScript 正则源码（运行时以 'g' 标志编译）<TAB>替换文本。
+# $1、$2 引用捕获组；捕获组中的文字会再走一遍词条/规则，因此可用于句子里嵌入的
+# 子消息或设备名；$$ 表示字面 $。规则只作用于英语原文，翻译结果不会再次匹配。
+# 建议用 ^ 和 $ 锚定整句，避免误伤日志和用户数据。
+^Version (.+), based on Peanuts Native (.+)$	版本 $1，基于 Peanuts Native $2
+^Version (.+)$	版本 $1
+^Based on Peanuts Native (.+)$	基于 Peanuts Native $1
+^Supported: (\d[\d.]*)\.$	支持版本：$1。
+^(.+) Add it with Add update or DLC\.$	$1 请通过「添加更新或 DLC」添加。
+^(.+) Build it from the game files with that update\.$	$1 请使用包含该更新的游戏文件构建。
+^The import needs about (.+), (.+) is free\.$	导入大约需要 $1，可用空间为 $2。
+^(.+) free where it is saved\.$	保存位置有 $1 可用空间。
+^Update (.+) found (.*): (.*)$	找到更新 $1（$2）：$3
+^(A build runs|Tasks run)(?: and (1 task waits|\d+ tasks wait))?\. Stop and close\?$	$1$2。要停止并关闭吗？
+^(Finished parts are kept\. The next build goes on from there\.)(?: (The tasks that wait are still on the list next time\.))?$	$1$2
+^(\d+) tasks wait$	，还有 $1 个任务在等待
+^(\d+) tasks are still waiting$	还有 $1 个任务在等待
+^On: (.+)$	已开启：$1
+^Open Peanuts Native, the game is in the library\. It took (.+)\.$	打开 Peanuts Native，游戏已在库中。耗时 $1。
+^The build took (.+)\. Export it to the phone or an SD card\.$	构建耗时 $1。请将其导出到手机或 SD 卡。
+^Allow USB debugging on (.*), then look again\.$	请在 $1 上允许 USB 调试，然后重试。
+^(\d+) phones are connected\. Pick one\.$	已连接 $1 部手机，请选择一部。
+^1 device connected, (\d+) away$	已连接 1 台设备，还有 $1 台未连接
+^(\d+) devices connected, (\d+) away$	已连接 $1 台设备，还有 $2 台未连接
+^(\d+) devices connected$	已连接 $1 台设备
+^Remove (.*) from the (.+)\?$	要从 $2 移除 $1 吗？
+^Forget (.*)\?$	忘记 $1？
+^Remove from (.+)$	从 $1 移除
+^Saves of (.*)$	$1 的存档
+^Backups of this game from every device\. Pick one to put it on the (.*)\.$	此游戏在所有设备上的备份。请选择一份放到 $1 上。
+^The report about (.+) is ready$	关于 $1 的报告已生成
+^The PC has no backups of these games\. They start fresh on the (.*)\.$	这台电脑没有这些游戏的备份。它们将在 $1 上从头开始。
+^Games, (.+)$	游戏，$1
+^Failed: (.*)$	失败：$1
+^Skipped: (.*)$	已跳过：$1
+^(.+?)  ·  (\d+) %$	$1  ·  $2 %
+^Remove and delete the pack(.*)$	移除并删除此包$1
+^Remove (.+)$	移除 $1
+^The pack folder(.*) is deleted from this PC\. The game files it was built from stay\.$	包文件夹$1将从此电脑删除。构建所用的游戏文件会保留。
+^The builder uses (.+)$	构建器占用了 $1
+^Deleting (.+)$	正在删除 $1
+^(.+) on disk$	磁盘占用 $1
+^Delete (.*) for good\?$	要永久删除 $1 吗？
+^Building this game again then needs its original game files\. The files are deleted, not moved to the Recycle Bin, so this cannot be undone\.$	重新构建此游戏将需要其原始游戏文件。文件会被直接删除，不会移到回收站，因此无法撤销。
+^The files are deleted, not moved to the Recycle Bin, so this cannot be undone\.$	文件会被直接删除，不会移到回收站，因此无法撤销。
+^Peanuts Native Builder for Peanuts Native (.+)$	Peanuts Native Builder（基于 Peanuts Native $1）
+^Peanuts Native Builder (.+) for Peanuts Native (.+)$	Peanuts Native Builder $1（基于 Peanuts Native $2）
+^Update (.+), (.+) DLC$	更新 $1，$2 DLC
+^Update (.+), no DLC$	更新 $1，无 DLC
+^The base game, (.+) DLC$	基础游戏，$1 DLC
+^The base game, no DLC$	基础游戏，无 DLC
+^(\d+) games$	$1 个游戏
+^(\d+) of (\d+) games$	$1 / $2 个游戏
+^Profiles as of (.+)$	配置版本：$1
+^Always light\.$	始终使用浅色。
+^Always dark\.$	始终使用深色。
+^Follows the animation setting of Windows\.$	跟随 Windows 的动画设置。
+^Follows the animation setting of the desktop\.$	跟随桌面环境的动画设置。
+^Building (.+), (\d+) %$	正在构建 $1，$2 %
+^Downloading builder (.*)$	正在下载构建器 $1
+^Getting builder (.*) ready$	正在准备构建器 $1
+^Starting builder (.*)$	正在启动构建器 $1
+^Builder (.*) is ready, based on Peanuts Native (.*)$	构建器 $1 已就绪，基于 Peanuts Native $2
+^Builder (.*) is ready\. Update it on the Build page\.$	构建器 $1 已就绪。请在「构建」页面更新。
+^Set up the (.*)$	设置 $1
+^(\d+)\. (.+)$	$1. $2
+^Choose the update or DLC of (.+)$	选择 $1 的更新或 DLC
+^1 kit, (.+)\. Removing a kit never touches a pack you built\.$	1 个套件，$1。移除套件绝不会改动你构建的包。
+^(\d+) kits, (.+)\. Removing a kit never touches a pack you built\.$	$1 个套件，$2。移除套件绝不会改动你构建的包。
+^Keep the (.+)'s own$	保留 $1 自己的存档
+^Put it on the (.+)$	写入 $1
+^What Peanuts Native and its game write on the (.+), as it comes\.$	实时显示 Peanuts Native 及其游戏写入 $1 的内容。
+^1 more task waits\. Finished parts are kept\.$	还有 1 个任务在等待。已完成的部分会保留。
+^(\d+) more tasks wait\. Finished parts are kept\.$	还有 $1 个任务在等待。已完成的部分会保留。
+
+# 以下规则由后端（Rust）format! 文案生成；占位符按捕获组匹配，数字由工具自动编排。
+# 捕获组同样会递归翻译，使用 $1、$2 引用；如与手工规则冲突，请调整顺序或改为手工规则。
+^The device path (.*?) is refused: it must be absolute, at least (.*?) names deep, with no empty, \. or \.\. part$	设备路径 $1 被拒绝：它必须是绝对的，至少 $2 名称深，没有空，.或..部分
+^(.*?) task(.*?) to go\. The Tasks list carries on when you close this, also after the cable was pulled$	$1 任务$2 进行。当您关闭此任务列表时，任务列表也会继续，在拉动电缆后也是如此
+^(.*?) needs the console's own fonts\. The app asks for the firmware when you start it\.$	$1 需要控制台自己的字体。该应用在您启动时会询问固件。
+^The (.*?) is set up with (.*?) of (.*?) games\. The Tasks list says why the others did not finish$	$1 与$2 游戏的$3 一起设置。任务列表说明了其他任务未完成的原因
+^Update Peanuts Native on the (.*?) first\. Until then the PC builds nothing for it\.$	首先更新 $1 上的 Peanuts Native。在此之前，电脑不会为其构建任何内容。
+^(.*?) of (.*?) kits imported\. The others are not named by the signed manifest on this PC$	已导入 $2 套件的 $1。其他人未在此电脑上的签名清单中命名
+^The app the PC looks after is not on the (.*?)\. Choose its app on the Devices page$	电脑负责的应用不在 $1 上。在“设备”页面上选择其应用
+^Only the base game (.*?) is supported\. Remove the update from the game's files\.$	仅支持基础游戏 $1。从游戏文件中删除更新。
+^Peanuts Native (.*?)\. Not on this PC yet \((.*?)\): it is fetched before the first build\.$	Peanuts Native $1。还没有在这个电脑上 ($2)：它是在第一次构建之前获取的。
+^Replace the (.*?)'s save of (.*?) \(changed (.*?)\) with (.*?) from (.*?)\? The (.*?)'s save stays in the backups\.$	将$2（更改为$3）的$1的存档替换为$5中的$4？$6 的存档保留在备份中。
+^The device's save could not be backed up first, so nothing was put on it\. (.*?)$	设备的存档无法先备份，所以上面没有放任何东西。$1
+^(.*?) could not be read\. Check that it is complete and that prod\.keys fits it\.$	$1 无法读取。检查它是否完整并且 prod.keys 适合它。
+^(.*?) fetched from GitHub\. Nothing is fetched before you allow it\.$	$1 从 GitHub 获取。在您允许之前不会获取任何内容。
+^(.*?) is outside the folders the PC looks after: it is not removed$	$1 位于电脑所管理的文件夹之外：它不会被删除
+^The copy on the device is not right \((.*?)\)\. Nothing was replaced$	设备上的副本不正确 ($1)。没有任何东西被替换
+^Move (.*?) file(.*?) to the PC, checked, then remove (.*?) from the device$	将 $1 文件 $2 移动到电脑，选中，然后从设备中删除 $3
+^A game is running on the (.*?)\. The PC waits until you close it\.$	$1 上正在运行游戏。电脑会等待，直到您将其关闭。
+^Not on this PC yet\. It is fetched before the first build \((.*?)\)$	还没有讨论这个电脑。它是在第一次构建之前获取的（$1）
+^The battery of (.*?) is at (.*?) % and it is not charging\. Copy (.*?) anyway\?$	$1 的电池电量为 $2 % 并且未充电。无论如何复制$3？
+^The saves on the (.*?) could not be read, so none are brought\. (.*?)$	无法读取 $1 上的存档，因此不带任何内容。$2
+^The (.*?)'s save is backed up first and stays in the backups\.$	$1 的存档首先备份并保留在备份中。
+^Peanuts Native was not installed\. The device said: (.*?)$	Peanuts Native 未安装。该设备说：$1
+^(.*?) changed while it was read\. It is backed up next time$	$1 在读取时发生了变化。下次会备份的
+^adb may not read (.*?) on the device \(Permission denied\)$	adb 可能无法读取设备上的 $1（权限被拒绝）
+^Plug the (.*?) in again\. The setup carries on from here$	再次插入 $1。设置从这里开始
+^The backup holds (.*?), which is not a save of this game$	备份保存的是$1，它不是这个游戏的存档
+^The copy on the device is not right \((.*?)\)\. Copy it again$	设备上的副本不正确 ($1)。再复制一次
+^The device has Peanuts Native (.*?), the PC builds for (.*?)$	该设备具有 Peanuts Native $1，电脑为 $2 构建
+^More than (.*?) folders, so it is read every 10 minutes$	超过 $1 文件夹，因此每 10 分钟读取一次
+^(.*?) of (.*?) removed\. The rest changed since it was read$	$1 的 $2 已删除。阅读后其余部分发生了变化
+^The app's first start could not be followed\. (.*?)$	无法跟踪应用的首次启动。$1
+^(.*?) does not look like a pack, it is not deleted$	$1 看起来不像包，它没有被删除
+^Plug the (.*?) in and allow USB debugging on it$	插入 $1 并允许对其进行 USB 调试
+^The watched folders could not be saved: (.*?)$	无法保存监视的文件夹：$1
+^taken: builder (.*?), based on Peanuts Native (.*?)$	采取：构建器 $1，基于 Peanuts Native $2
+^On the (.*?), go through the app's first start$	在 $1 上，完成应用的首次启动
+^(.*?) is the base game, not an update or DLC of (.*?)\.$	$1 是基础游戏，而不是 $2 的更新或 DLC。
+^The copy record could not be written \((.*?)\)$	无法写入复制记录 ($1)
+^Peanuts Native (.*?) has no build kit for (.*?)$	Peanuts Native $1 没有 $2 的构建套件
+^(.*?) is not signed with the releases' key$	$1 未使用版本密钥签名
+^Continue (.*?) where you left it on the (.*?) \((.*?)\)\?$	继续 $1 你在 $2 ($3) 上留下的位置吗？
+^PeanutsBuilder-Linux-(.*?)-(.*?)\.AppImage$	PeanutsBuilder-Linux-$1-$2.AppImage
+^(.*?) holds code \((.*?)\), which no kit may bring$	$1 保存代码 ($2)，套件不能带来该代码
+^Peanuts Native was not updated\. (.*?)$	Peanuts Native 未更新。$1
+^Peanuts Native (.*?) is on it already$	Peanuts Native $1 已经在上面了
+^The backup could not be written \((.*?)\)$	无法写入备份 ($1)
+^(.*?) is not the file named \(SHA-256 (.*?), wanted (.*?)\)$	$1 不是名为（SHA-256 $2，想要 $3）的文件
+^The library could not be saved: (.*?)$	无法保存库：$1
+^runs\.json could not be written \((.*?)\)$	无法写入runs.json ($1)
+^(.*?) could not be read on the device$	无法在设备上读取 $1
+^(.*?) of game files can move to the PC$	游戏文件的$1可以移动到电脑
+^An adb server answers on port (.*?)$	adb 服务器在端口 $1 上应答
+^No adb server answers on port (.*?) \((.*?)\)\.$	adb 服务器在端口 $1 ($2) 上没有应答。
+^Peanuts Native (.*?) is installed$	Peanuts Native $1 已安装
+^The PC has no record of the run (.*?)$	电脑没有运行$1的记录
+^The device took longer than (.*?) s: (.*?)$	设备花费的时间超过 $1 s: $2
+^df said nothing useful about (.*?)$	df 没有说任何关于 $1 的有用信息
+^(.*?) has more bytes than the (.*?) named$	$1 的字节数比 $2 的字节数多
+^The app gave no answer to (.*?) in (.*?) s\.$	该应用在 $2 秒内没有对 $1 给出任何答复。
+^The backup could not be kept \((.*?)\)$	无法保留备份 ($1)
+^The connection to adb broke \((.*?)\)\.$	与 adb 的连接中断 ($1)。
+^The copy to the device broke \((.*?)\)\.$	设备的副本已损坏 ($1)。
+^The pack itself is finished\. (.*?)$	包本身已经完成。$1
+^The report could not be made \((.*?)\)$	无法进行报告 ($1)
+^the copy into ctl ended with (.*?)$	复制到 ctl 中以 $1 结尾
+^(.*?) holds (.*?), which is not its game's$	$1 保存 $2，这不是其游戏的
+^Updated to Peanuts Native (.*?)$	更新为 Peanuts Native $1
+^the device \(Peanuts Native (.*?)\)$	设备（Peanuts Native $1）
+^(.*?) games can get a newer build$	$1 游戏可以获得更新的版本
+^Built for Peanuts Native (.*?)$	专为 Peanuts Native $1 打造
+^Copied (.*?) changed files \((.*?)\) in (.*?) s\.$	已在 $3 秒内复制 $1 更改的文件 ($2)。
+^The save was not put on the (.*?)\. (.*?)$	存档没有放在 $1 上。$2
+^Getting Peanuts Native (.*?)$	获取 Peanuts Native $1
+^Peanuts Native Builder (.*?)$	Peanuts Native Builder $1
+^Peanuts Native (.*?) is on the (.*?)$	Peanuts Native $1 位于 $2 上
+^Removed (.*?) game files from (.*?)$	从 $2 中删除了 $1 游戏文件
+^The pack was not deleted\. (.*?)$	包未被删除。$1
+^Which save of (.*?) goes on the (.*?)\?$	$1 中的哪一个存档出现在 $2 上？
+^(.*?) is not a packer kit's name$	$1 不是打包器套件的名字
+^The pack was not copied\. (.*?)$	包未被复制。$1
+^The report was not made\. (.*?)$	报告没有做出。$1
+^the build kits of (.*?) games(.*?)$	$1 游戏$2 的构建套件
+^(.*?) unpacks to more than (.*?) MB$	$1 解压超过 $2 MB
+^Changed (.*?) · Stays as it is$	已更改 $1 · 保持原样
+^Move to the PC from the (.*?)$	从$1移动到电脑
+^Put (.*?) save of (.*?) from (.*?) on the (.*?)\?$	将 $3 中 $2 的 $1 存档放在 $4 上？
+^Bring my saves to the (.*?)$	把我的存档带到$1
+^Bringing the save of (.*?)$	带来 $1 的存档
+^Copying to the phone: (.*?)$	复制到手机：$1
+^Nothing was removed\. (.*?)$	什么都没有被删除。$1
+^adb answered (.*?) to LIST\.$	adb 回答了 $1 LIST。
+^adb answered (.*?) to RECV\.$	adb 回答 $1 RECV。
+^adb answered (.*?) to SEND\.$	adb 回复 $1 发送。
+^adb answered (.*?) to STAT\.$	adb 回答了 $1 STAT。
+^(.*?) games need an update$	$1 游戏需要更新
+^(.*?) is larger than (.*?) bytes$	$1 大于 $2 字节
+^(.*?) is not a game index of (.*?)$	$1 不是 $2 的游戏索引
+^Bring the (.*?) up to date$	将 $1 更新到最新
+^Copied to the phone(.*?)$	复制到手机$1
+^New files for (.*?) games: (.*?)$	$1 游戏的新文件：$2
+^(.*?) is not a device task$	$1 不是设备任务
+^(.*?) is already on the PC$	$1 已在电脑上
+^(.*?) is not a manifest of (.*?)$	$1 不是 $2 的清单
+^(.*?) is not on the device$	$1 不在设备上
+^Nothing was moved\. (.*?)$	什么都没有动。$1
+^Tell the app on the (.*?)$	告诉应用 $1
+^The packer(.*?) and (.*?) are$	打包器$1 和 $2 是
+^(.*?) games need a build$	$1 游戏需要构建
+^Exited with code (.*?)\.$	退出并显示代码 $1。
+^Free afterwards: (.*?)$	之后免费：$1
+^The save is on the (.*?)$	存档位于 $1 上
+^The (.*?) is ready: (.*?) game(.*?), (.*?)$	$1 已准备就绪：$2 游戏$3、$4
+^bring the save of (.*?)$	带来 $1 的存档
+^not a P-256 public key: (.*?)$	不是 P-256 公钥：$1
+^(.*?) belongs to (.*?), not to (.*?)\.$	$1 属于 $2，而不是 $3。
+^(.*?) free afterwards$	$1 之后免费
+^(.*?)The PC's copy is in (.*?)\.$	$1电脑的副本位于 $2 中。
+^Could not bring (.*?): (.*?)$	无法带 $1: $2
+^Peanuts Native (.*?)$	Peanuts Native $1
+^Peanuts Native (.*?)  ·  (.*?)$	Peanuts Native $1 · $2
+^Peanuts Native(.*?) (.*?)$	Peanuts Native$1 $2
+^The (.*?) is up to date$	$1 是最新的
+^adb answered (.*?) to (.*?)\.$	adb 回答了 $1 到 $2。
+^(.*?) is not the kit of (.*?)$	$1 不是 $2 的套件
+^(.*?) Peanuts Native (.*?)$	$1 Peanuts Native $2
+^Clean up on the (.*?)$	清理 $1
+^Last looked (.*?) at (.*?)$	最后一次查看 $1 于 $2
+^Looking at the (.*?)…$	看着$1…
+^Needs update (.*?) \(v(.*?)\)\.$	需要更新 $1 (v$2)。
+^New game found: (.*?)$	发现新游戏：$1
+^(.*?) games updated$	$1 游戏已更新
+^(.*?) kits imported$	$1 套件导入
+^(.*?) cannot be made \((.*?)\)$	$1 无法制作 ($2)
+^(.*?) cannot be read \((.*?)\)$	$1 无法读取 ($2)
+^(.*?) cannot be read \((.*?)\)\.$	无法读取 $1 ($2)。
+^Needs (.*?) more on (.*?)$	在 $2 上还需要 $1
+^Waits for the (.*?)$	等待 $1
+^adb answered (.*?)\.$	adb 返回了 $1。
+^the update of (.*?)$	$1 的更新
+^this builder \((.*?)\)$	这个构建器（$1）
+^(.*?) of leftovers$	$1 剩菜
+^Game folder: (.*?)$	游戏文件夹：$1
+^The (.*?) is ready$	$1 已准备就绪
+^(.*?) minutes ago$	$1 分钟前
+^Bring (.*?) save(.*?)$	带来 $1 个存档
+^Build (.*?) game(.*?)(.*?)$	构建 $1 游戏 $2$3
+^Connected, (.*?)$	已连接，$1
+^Copy to the (.*?)$	复制到$1
+^Needs (.*?) more$	还需要 $1
+^Stopped on (.*?)$	停止于 $1
+^The (.*?) is here$	$1 在这里
+^Yesterday (.*?)$	昨天 $1
+^about (.*?) h (.*?) min$	约 $1 小时 $2 分钟
+^(.*?) is not a zip: (.*?)$	$1 不是 zip: $2
+^(.*?) game files$	$1 游戏文件
+^(.*?) ended with (.*?)$	$1 以 $2 结尾
+^Building (.*?)$	正在构建 $1
+^Copy (.*?) game(.*?) \((.*?)(.*?)\)$	复制 $1 游戏$2（$3$4）
+^Could not (.*?)$	无法$1
+^Could not (.*?): (.*?)$	无法 $1：$2
+^Last seen (.*?)$	上次看到的时间：$1
+^about (.*?) min$	约 $1 分钟
+^(.*?) hours ago$	$1 小时前

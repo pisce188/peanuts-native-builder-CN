@@ -1,0 +1,87 @@
+// Developed by @davdxpx
+import QtQuick
+import QtQuick.Dialogs
+
+// Settings › Kits (docs/plan/rust.md, Asking first): whether kits may be fetched, the packer kit, every build kit on this PC with
+// its notes and Remove, and Import kits. Removing a kit never touches a pack that was built with it.
+Column {
+    id: kits
+
+    readonly property var k: backend.kits
+
+    spacing: 12
+
+    Section { text: Tr.t("Kits") }
+    Card {
+        width: parent.width
+        pad: 6
+
+        Toggle {
+            pic: "download"
+            title: "Allow kit downloads"
+            on: kits.k.allowed
+            onText: "The list of games, the packer and a game's build kit are fetched from GitHub when they are needed."
+            offText: kits.k.asked ? "Nothing is fetched. Builds use the kits on this PC, or kits you import." : "Asked the first time the list of games or a kit is needed. Nothing is fetched before that."
+            onFlipped: to => kits.k.allow(to)
+        }
+        Setting {
+            live: false
+            pic: "build"
+            title: "Packer"
+            value: kits.k.packer
+        }
+        Setting {
+            visible: kits.k.updateNeeded
+            live: false
+            sub: true
+            warn: true
+            pic: "update"
+            title: "A builder update is needed for newer games"
+            value: "A newer packer needs a newer builder. Look for updates in Updates."
+        }
+        Setting {
+            visible: kits.k.refused !== ""
+            live: false
+            sub: true
+            warn: true
+            pic: "update"
+            title: "Newer packers were not taken"
+            value: kits.k.refused
+        }
+        Setting {
+            live: false
+            pic: "layers"
+            title: "Build kits"
+            value: kits.k.list.length === 0 ? "None yet. A game's kit comes before its first build."
+                 : (kits.k.list.length === 1 ? "1 kit, " : kits.k.list.length + " kits, ") + kits.k.size + ". Removing a kit never touches a pack you built."
+            trailing: Push { text: "Import kits"; kind: "soft"; pic: "folder"; implicitHeight: 38; onClicked: picker.open() }
+        }
+        Repeater {
+            model: kits.k.list
+            Setting {
+                id: row
+                required property var modelData
+                live: false
+                sub: true
+                pic: "game"
+                title: modelData.name
+                value: modelData.words
+                trailing: Push {
+                    text: "Remove"
+                    kind: "quiet"
+                    implicitHeight: 38
+                    Accessible.name: Tr.t("Remove the kit of " + row.modelData.name)
+                    onClicked: kits.k.remove(row.modelData.titleId)
+                }
+            }
+        }
+    }
+
+    FileDialog {
+        id: picker
+        title: Tr.t("Choose kit files")
+        fileMode: FileDialog.OpenFiles
+        nameFilters: ["Build kits (kit-*.zip)", "All files (*)"]
+        onAccepted: kits.k.importKits(selectedFiles)
+    }
+}
