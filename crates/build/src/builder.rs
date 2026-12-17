@@ -958,7 +958,7 @@ impl Builder {
                 let advice = match &e {
                     CopyError::Stopped(_) => "Copy it again from the Library.".to_string(),
                     CopyError::Transfer(t) => format!("{t}."),
-                    CopyError::Other(_) => "Check the cable and that USB debugging is allowed, then copy it again from the Library.".into(),
+                    CopyError::Other(t) => t.clone(),
                 };
                 let title = if stopped {
                     "The copy was stopped"

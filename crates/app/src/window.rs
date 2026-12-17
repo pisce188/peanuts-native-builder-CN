@@ -3125,6 +3125,22 @@ pub struct LibraryRust {
     pub(crate) packs: QList_QVariant,
 }
 
+/// A failed Library copy is in memory only; keep its error in the data folder's logs.
+fn record_copy_failure(line: &str) {
+    use std::io::Write;
+    let logs = base::data_dir().join("logs");
+    if std::fs::create_dir_all(&logs).is_err() {
+        return;
+    }
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(logs.join("library-copy.log"))
+    {
+        let _ = writeln!(file, "{line}");
+    }
+}
+
 impl Library {
     /// The builder adds every pack it makes to the library itself.
     pub fn add(self: Pin<&mut Self>, _game: QMap_QString_QVariant) {}
@@ -3182,18 +3198,39 @@ impl Library {
                     lib.as_mut().set_busy(QString::default());
                     lib.as_mut().set_copying(QMap_QString_QVariant::default());
                 }
+                let failed = got.is_err();
                 use build::builder::CopyError;
                 let (line, words) = match got {
                     Ok(c) => (
-                        format!("Copied {} changed files ({}) in {:.0} s.", c.files, c.sent, c.took),
-                        format!("Copied to the phone{}", if c.note.is_empty() { String::new() } else { format!(". {}", c.note) }),
+                        format!(
+                            "Copied {} changed files ({}) in {:.0} s.",
+                            c.files, c.sent, c.took
+                        ),
+                        format!(
+                            "Copied to the phone{}",
+                            if c.note.is_empty() {
+                                String::new()
+                            } else {
+                                format!(". {}", c.note)
+                            }
+                        ),
                     ),
-                    Err(CopyError::Transfer(e)) => (format!("[ERROR] {e}"), format!("The pack was not copied. {e}")),
-                    Err(CopyError::Other(e) | CopyError::Stopped(e)) => {
-                        (format!("[ERROR] {e}"), "The pack was not copied. Check the cable and that USB debugging is allowed".into())
+                    Err(CopyError::Transfer(e)) => (
+                        format!("[ERROR] {e}"),
+                        format!("The pack was not copied. {e}"),
+                    ),
+                    Err(CopyError::Other(e)) => (
+                        format!("[ERROR] {e}"),
+                        format!("The pack was not copied. {e}"),
+                    ),
+                    Err(CopyError::Stopped(e)) => {
+                        (format!("[ERROR] {e}"), "The copy was stopped".into())
                     }
                 };
                 with(|s| s.builder.log.add(&line, ""));
+                if failed {
+                    record_copy_failure(&line);
+                }
                 toast(&words);
             });
         });
