@@ -128,6 +128,7 @@ settings! {
     backup_saves "backupSaves" "on",
     continue_saves "continueSaves" "on",
     live_log "liveLog" "off",
+    lang "lang" "system",
 }
 
 impl Settings {

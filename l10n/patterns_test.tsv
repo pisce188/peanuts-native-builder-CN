@@ -1,0 +1,40 @@
+# 动态文本回归用例：英语原文<TAB>期望的中文输出。
+# 修改 l10n/zh_CN.tsv 或 l10n/zh_CN.patterns.tsv 后运行 sync 会自动校验这些用例。
+A build runs. Stop and close?	有构建任务正在运行。要停止并关闭吗？
+A build runs and 2 tasks wait. Stop and close?	有构建任务正在运行，还有 2 个任务在等待。要停止并关闭吗？
+Finished parts are kept. The next build goes on from there.	已完成的部分会保留，下次构建会从中继续。
+Finished parts are kept. The next build goes on from there. The tasks that wait are still on the list next time.	已完成的部分会保留，下次构建会从中继续。等待中的任务下次仍会留在列表中。
+Update 1.2.0 found in a watched folder: Game.nsp	找到更新 1.2.0（在监视的文件夹中）：Game.nsp
+Update 1.2.0 found next to it: Game.nsp	找到更新 1.2.0（在它旁边）：Game.nsp
+Update 1.2.0 found in the library's files: Game.nsp	找到更新 1.2.0（在游戏库的文件中）：Game.nsp
+Remove 1.2 GB from the AYN Thor?	要从 AYN Thor 移除 1.2 GB 吗？
+Remove and delete the pack (1.2 GB)	移除并删除此包 (1.2 GB)
+The pack folder (1.2 GB) is deleted from this PC. The game files it was built from stay.	包文件夹 (1.2 GB)将从此电脑删除。构建所用的游戏文件会保留。
+Saves of Super Mario Odyssey	Super Mario Odyssey 的存档
+2 devices connected, 1 away	已连接 2 台设备，还有 1 台未连接
+2 devices connected	已连接 2 台设备
+1 device connected, 1 away	已连接 1 台设备，还有 1 台未连接
+Failed: the log says why	失败：日志中有原因
+Supported: 1.0.0. Add it with Add update or DLC.	支持版本：1.0.0。 请通过「添加更新或 DLC」添加。
+The import needs about 2 GB, 3 GB is free.	导入大约需要 2 GB，可用空间为 3 GB。
+Building Game, 42 %	正在构建 Game，42 %
+Downloading builder 1.4.6	正在下载构建器 1.4.6
+Builder 1.4.6 is ready, based on Peanuts Native 0.2.2	构建器 1.4.6 已就绪，基于 Peanuts Native 0.2.2
+The builder uses 1.2 GB	构建器占用了 1.2 GB
+Delete 1.2 GB for good?	要永久删除 1.2 GB 吗？
+2 kits, 3.4 GB. Removing a kit never touches a pack you built.	2 个套件，3.4 GB。移除套件绝不会改动你构建的包。
+1 kit, 3.4 GB. Removing a kit never touches a pack you built.	1 个套件，3.4 GB。移除套件绝不会改动你构建的包。
+The build took 12 s. Export it to the phone or an SD card.	构建耗时 12 s。请将其导出到手机或 SD 卡。
+Open Peanuts Native, the game is in the library. It took 12 s.	打开 Peanuts Native，游戏已在库中。耗时 12 s。
+Put it on the Pixel 8	写入 Pixel 8
+Keep the Pixel 8's own	保留 Pixel 8 自己的存档
+What Peanuts Native and its game write on the Pixel 8, as it comes.	实时显示 Peanuts Native 及其游戏写入 Pixel 8 的内容。
+The PC has no backups of these games. They start fresh on the Pixel 8.	这台电脑没有这些游戏的备份。它们将在 Pixel 8 上从头开始。
+The report about Super Mario is ready	关于 Super Mario 的报告已生成
+3 games	3 个游戏
+2 of 197 games	2 / 197 个游戏
+Profiles as of abc123	配置版本：abc123
+Peanuts Native	Peanuts Native
+Super Mario Odyssey	Super Mario Odyssey
+AYN Thor	AYN Thor
+有构建任务正在运行	有构建任务正在运行

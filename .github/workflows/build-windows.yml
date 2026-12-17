@@ -62,6 +62,11 @@ jobs:
       - name: Release scripts' tests (Python)
         if: runner.os == 'Linux'
         run: python3 -m unittest discover -s tests -v
+      - name: Localization tool tests
+        if: runner.os == 'Linux'
+        run: |
+          python3 -m unittest discover -s tools/l10n/tests -t . -v
+          python3 -m tools.l10n.sync --check --strict
       - name: The pages, drawn offscreen
         if: runner.os == 'Windows'
         shell: bash

@@ -1,0 +1,15 @@
+# 已确认不需要翻译的 QML 候选文字（字体名、未接入翻译的文件过滤器等）。
+# 每行一个英文原文；它们不会出现在未翻译候选报告里，也不需要词条。
+Cascadia Mono
+Segoe UI Variable Display
+Segoe UI Variable Text
+All files (*)
+Game files (*.nsp *.xci *.nsz *.xcz *.nup)
+Game files (*.nsp *.xci *.nsz *.xcz)
+Keys (*.keys)
+Text (*.txt)
+Build kits (kit-*.zip)
+'s own
+, as it comes.
+, then look again.
+1 more task waits

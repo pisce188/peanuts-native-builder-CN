@@ -6,3 +6,6 @@ dist/
 *.zip
 .venv/
 target/
+
+# 本地化工具的运行产物
+l10n/report/

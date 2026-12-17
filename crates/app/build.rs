@@ -1,5 +1,5 @@
 // Developed by @davdxpx
-//! The QObjects, the C++ part, and gui/qml compiled into the program as Qt resources (`qrc:/qml/`), so no QML folder ships.
+//! The QObjects, the C++ part, and gui/qml-zh compiled into the program as Qt resources (`qrc:/qml/`), so no QML folder ships.
 
 use cxx_qt_build::{CxxQtBuilder, QResource, QResources};
 use qt_build_utils::QResourceFile;
@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 fn files(dir: &Path, root: &Path, out: &mut Vec<QResourceFile>) {
     let mut entries: Vec<PathBuf> = std::fs::read_dir(dir)
-        .expect("gui/qml")
+        .expect("gui/qml-zh")
         .flatten()
         .map(|e| e.path())
         .collect();
@@ -22,7 +22,7 @@ fn files(dir: &Path, root: &Path, out: &mut Vec<QResourceFile>) {
         {
             let alias = path
                 .strip_prefix(root)
-                .expect("under gui/qml")
+                .expect("under gui/qml-zh")
                 .to_string_lossy()
                 .replace('\\', "/");
             out.push(QResourceFile::new(&path).alias(alias));
@@ -101,7 +101,7 @@ fn main() {
         .join("..")
         .join("..")
         .join("gui")
-        .join("qml");
+        .join("qml-zh");
     let mut qrc = Vec::new();
     files(&qml, &qml, &mut qrc);
     println!("cargo::rerun-if-changed={}", qml.display());
