@@ -371,7 +371,10 @@ def _rust_candidates(catalog: Catalog) -> Optional[List[Tuple[str, int, str]]]:
         return found
     for path in sorted(crates.rglob("*.rs")):
         rel = path.relative_to(ROOT).as_posix()
-        if "/tests/" in "/" + rel or path.name in ("build.rs", "fake.rs"):
+        # Only Cargo build scripts live outside src/; crates/build/src/build.rs
+        # is ordinary library code and holds UI messages (build steps, problems).
+        is_cargo_script = path.name == "build.rs" and path.parent.name != "src"
+        if "/tests/" in "/" + rel or path.name == "fake.rs" or is_cargo_script:
             continue
         try:
             text = path.read_text(encoding="utf-8")

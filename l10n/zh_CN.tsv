@@ -690,3 +690,29 @@ up to date	最新
 System	跟随系统
 Light	浅色
 Dark	深色
+Fetching the packer	正在获取打包器
+Unpacking the packer	正在解压打包器
+Fetching the game's kit	正在获取游戏的构建套件
+Importing the game	正在导入游戏
+Converting the game's code	正在转换游戏代码
+Finding the shaders	正在查找着色器
+Making the shaders	正在生成着色器
+Finishing up	正在收尾
+Copying to the phone	正在复制到手机
+Choose your own prod.keys, then build again.	请选择你自己的 prod.keys，然后重新构建。
+The base game is missing	缺少基础游戏文件
+Add the base game's file together with its update and DLC.	请同时添加基础游戏文件及其更新和 DLC。
+These files belong to several games	这些文件属于多个游戏
+Add the files of one game at a time.	请一次只添加一个游戏的文件。
+This update is not supported yet	暂不支持此更新
+A step of it only works in the Peanuts app. Copy the game files to the device and use Build there.	其中一步只能在 Peanuts 应用内完成。请将游戏文件复制到设备，并在那里使用「构建」。
+Free some space on the drive, or choose another folder to save to.	请释放一些驱动器空间，或选择另一个保存位置。
+Check that the files are complete and that prod.keys fits them.	请检查文件是否完整，以及 prod.keys 是否匹配这些文件。
+The import did not finish	导入未完成
+A game file may be damaged or incomplete. Your files are unchanged, the log names the file.	游戏文件可能已损坏或不完整。你的文件没有改动，日志中会指出是哪个文件。
+The pack itself is finished. Check the cable and that USB debugging is allowed, then build again.	包本身已经构建完成。请检查数据线并确认已允许 USB 调试，然后重新构建。
+A part of the builder is missing	构建器缺少部分组件
+Extract the full archive again, or install the latest release. Your game files are unchanged.	请重新解压完整压缩包，或安装最新版本。你的游戏文件没有改动。
+The build did not finish	构建未完成
+Your game files are unchanged. The log says where it stopped.	你的游戏文件没有改动。日志中记录了停止的位置。
+Select at least one game file, .nup, or folder.	请至少选择一个游戏文件、.nup 或文件夹。
