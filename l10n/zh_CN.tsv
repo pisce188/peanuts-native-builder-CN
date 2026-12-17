@@ -437,9 +437,9 @@ A game is running. The PC waits until you close it.	一场比赛正在进行中�
 A game started on the device. Nothing was replaced.	设备上开始了游戏。没有任何东西被替换。
 A game started on the device. The PC backs up its save after it is closed.	设备上开始了游戏。电脑在关闭后备份其存档。
 A new device	一个新设备
-A newer build is possible	更新的版本是可能的
+A newer build is possible	可以构建更新的版本
 A newer build is possible. The game runs as it is	更新的版本是可能的。游戏按原样运行
-A pack whose game is gone	游戏结束的包
+A pack whose game is gone	游戏已不存在的包
 A second pack the app does not use	应用不使用的第二个包
 Add the udev rules for Android, then plug it in again	添加Android的udev规则，然后再次插入
 After the copies	副本之后
@@ -450,46 +450,46 @@ Already there	已经在那里了
 Build and copy the update	构建并复制更新
 Build logs	构建日志
 Building on the device	在设备上构建
-Built on the PC	建立在电脑之上
-Built on the device	内置于设备上
+Built on the PC	在电脑上构建
+Built on the device	在设备上构建
 Built, not copied: no phone found	构建，未复制：未找到手机
-By cable	通过电缆
+By cable	通过数据线
 Bypass	旁路
 Caches	缓存
 Check the cable and that USB debugging is allowed, then copy it again from the Library.	检查电缆以及是否允许 USB 调试，然后从库中再次复制它。
-Checking the files	检查文件
+Checking the files	正在检查文件
 Choose your own prod.keys, the files are read right after.	选择您自己的prod.keys，文件将立即被读取。
 Clean up	清理
-Cleaned up	清理干净
+Cleaned up	已清理
 Connect to the internet once, or import kits in Settings › Kits	连接到互联网一次，或在“设置”>“套件”中导入套件
 Connected	已连接
-Copy it again from the Library.	从库中再次复制它。
+Copy it again from the Library.	从游戏库再次复制它。
 Copy the game	复制游戏
 Could not reach GitHub. Check the internet connection, then try again.	无法到达 GitHub。检查互联网连接，然后重试。
-Could not read everything	无法阅读全部内容
-Exported	出口
+Could not read everything	无法读取全部内容
+Exported	已导出
 Extract the full archive again, or install the latest release.	再次提取完整存档，或安装最新版本。
 Game files the device no longer needs	设备不再需要的游戏文件
-Game folder: Peanut Roms	游戏文件夹：花生Roms
-Game importer	游戏进口商
+Game folder: Peanut Roms	游戏文件夹：Peanut Roms
+Game importer	游戏导入器
 Has to be built on the device	必须在设备上构建
-Hidden	隐
+Hidden	已隐藏
 Imported game file	导入的游戏文件
 Installing	安装中
 It does not answer. Unplug it and plug it in again	它没有回答。拔掉插头并再次插入
 It is not plugged in	未插入
 It was played on both since the PC last saw it. The other one stays a backup.	自从电脑上次看到它以来，它就在两者上播放了。另一台则保留备用。
 Its shaders are packed in a way only the device can read.	它的着色器以只有设备可以读取的方式打包。
-Kit fetched	套件已取
-Kit imported	套件进口
+Kit fetched	已获取套件
+Kit imported	已导入套件
 Kit removed	套件已移除
 Left by a copy that stopped	留下一份停止的副本
-Leftover	剩菜
-List of	名单
+Leftover	残留文件
+List of	列表
 Log copied	日志已复制
-Looking at it…	看着它……
-Looking at what fits	看看什么适合
-Looking at what is needed	看看需要什么
+Looking at it…	正在检查…
+Looking at what fits	正在查看可用空间
+Looking at what is needed	正在查看所需内容
 Looking for this builder's Peanuts Native	正在寻找这个构建器的 Peanuts Native
 Move to the PC	移至电脑
 Moved from devices	已从设备中移出
@@ -497,7 +497,7 @@ Moving game files to the PC	将游戏文件移动到电脑
 Needs a build	需要构建
 New files	新文件
 New profile since you built it	自您构建以来的新配置文件
-No Peanuts Native	没有Peanuts Native
+No Peanuts Native	未找到 Peanuts Native
 No adb server answers. The builder starts its own when it looks for devices	adb 服务器没有应答。构建器在寻找设备时自行启动
 No backups yet	还没有备份
 No game files in it	里面没有游戏文件
@@ -505,28 +505,28 @@ No game files there	那里没有游戏文件
 No pack yet	还没有包
 No phone connection. Check the cable and that USB debugging is allowed	没有电话连接。检查电缆以及是否允许 USB 调试
 No phone found. Check the cable and that USB debugging is allowed	没有找到手机。检查电缆以及是否允许 USB 调试
-No profile for this game yet	还没有该游戏的简介
+No profile for this game yet	此游戏尚无配置
 No release was found to update from.	未找到可更新的版本。
 No saves to bring	没有存档可带
 No signed manifest on this PC names these files. Connect to the internet once, then import them again	此电脑上没有签名的清单命名这些文件。连接到互联网一次，然后再次导入
 No such file	没有这个文件
-No such pack	没有这样的包
+No such pack	找不到此包
 Not copied	未复制
 Not copied: its build was taken off the list	未复制：其版本已从列表中删除
 Not copied: the build failed	未复制：构建失败
 Not copied: the build was stopped	未复制：构建已停止
 Not enough space	空间不足
-Not looked yet	还没看过
-Not moved	不为所动
-Not paired. Check the code and try again	未配对。检查代码并重试
+Not looked yet	尚未检查
+Not moved	未移动
+Not paired. Check the code and try again	未配对。请检查配对码后重试
 Not told	没有告诉
-Nothing new to tell the app	没有什么新的东西可以告诉应用
+Nothing new to tell the app	没有需要告知应用的新内容
 Nothing removed	没有删除任何内容
-Nothing ticked	没有勾选任何内容
-Nothing was built	没有构建任何东西
+Nothing ticked	未勾选任何内容
+Nothing was built	没有构建任何内容
 Nothing was built: kit downloads are not allowed	未构建任何内容：不允许套件下载
 Only the device can build it	只有设备可以构建它
-Over Wi-Fi	超过 Wi-Fi
+Over Wi-Fi	通过 Wi-Fi
 Paired. It connects by itself while Wireless debugging is on	配对。无线调试开启时它会自行连接
 Peanuts Native did not open	Peanuts Native 没有打开
 Peanuts Native did not open. Look at the device	Peanuts Native 没有打开。看设备
@@ -534,32 +534,32 @@ Peanuts Native does not run on this device: it is made for 64-bit ARM processors
 Peanuts Native is not on this device	Peanuts Native 不在该设备上
 Permission denied	没有权限
 Pick by hand	手工挑选
-Plug it in to see what it needs	插上电源看看需要什么
+Plug it in to see what it needs	插入设备以查看它的需求
 Plug the device in once so the PC can see what it needs	插入设备一次，以便电脑可以看到它需要什么
 Report copied. Nothing was posted	报告已复制。没有发布任何内容
 Save backups	保存备份
-Save not put	保存不放
+Save not put	未写入存档
 Several phones are connected: pick one	连接了多部手机：选择一部
 Shader library	着色器库
 Shader translator	着色器翻译器
-Stopped by the player	被玩家阻止
-Stopped. Nothing is left half done	停了。没有什么事情是半途而废的
+Stopped by the player	已被玩家停止
+Stopped. Nothing is left half done	已停止，不会留下未完成的半成品
 Success	成功
 Successfully paired	配对成功
-Telling the app about the new games	告诉应用有关新游戏的信息
+Telling the app about the new games	正在告知应用新的游戏
 That backup is no longer on the PC	该备份不再位于电脑上
 That backup is not known	该备份未知
 The AppImage's folder cannot be written, so nothing was changed. Move the AppImage to a folder of yours, or download the new version from the release page.	AppImage 的文件夹无法写入，因此没有任何更改。将 AppImage 移至您的文件夹，或从发布页面下载新版本。
 The PC has no files of this game. Build it once on the Build page	电脑中没有该游戏的文件。在构建页面构建一次
 The PC has no newer version than the device's	电脑没有比设备更新的版本
-The answer could not be kept	答案无法保留
+The answer could not be kept	无法保存所选答案
 The app	该应用
 The app did not finish its last change to this save. Start the game once on the device, then try again	应用尚未完成对此存档的最后更改。在设备上启动游戏一次，然后重试
 The app did not say where it keeps its packs, so the pack went beside the game	该应用没有说明将包保存在哪里，因此包位于游戏旁边
 The app did not scan	该应用未扫描
 The app is building a game on the device. The PC waits until it is done.	该应用正在设备上构建游戏。电脑等待直到完成。
 The app is building a game. Try again once it is done	该应用正在构建游戏。完成后重试
-The app looked for new games	该应用正在寻找新游戏
+The app looked for new games	应用已查找新游戏
 The app menu entry could not be removed	无法删除应用菜单项
 The app menu entry could not be written	无法写入应用菜单项
 The app ran into an error and closed the game	该应用遇到错误并关闭了游戏
@@ -569,7 +569,7 @@ The app's first start	应用首次启动
 The build could not start	构建无法启动
 The builder is updated. Close it and start it again to use the new version.	构建器已更新。关闭它并再次启动以使用新版本。
 The copies on the PC did not check out. The files stay on the device	电脑上的副本未签出。文件保留在设备上
-The copy was stopped	副本已停止
+The copy was stopped	复制已停止
 The device did not allow the install. On Xiaomi devices, turn on Developer options › Install via USB, then try again.	该设备不允许安装。在小米设备上，打开开发者选项 › 通过 USB 安装，然后重试。
 The device gave no answer to the install.	设备对安装没有给出任何答复。
 The device has a newer Peanuts Native. Nothing was changed.	该设备有较新的 Peanuts Native。一切都没有改变。
@@ -587,14 +587,14 @@ The folder to save to cannot be made. Choose another one in Files	无法创建�
 The game crashed	游戏崩溃了
 The game ended by itself	游戏自行结束
 The game files could not be read	无法读取游戏文件
-The game runs as it is	游戏按原样运行
+The game runs as it is	游戏保持原样运行
 The game's process ended without the app seeing it (Android closed it, or it was killed)	游戏进程在应用未看到它的情况下结束（Android 关闭它，或者它被杀死）
 The games	游戏
-The importer is missing	进口商失踪
+The importer is missing	缺少导入器
 The kit could not be fetched. Check the internet connection, then try again	无法获取套件。检查互联网连接，然后重试
 The kit could not be removed	无法删除套件
 The kits are not fetched	未获取套件
-The kits were refused	套件被拒绝
+The kits were refused	套件下载被拒绝
 The list of newer packers could not be read	无法读取较新的打包器列表
 The list of newer packers is not signed	较新的打包器列表未签名
 The list of newer packers is not signed with the builder's key	较新的打包器列表未使用构建器的密钥进行签名
@@ -605,13 +605,13 @@ The new profiles need a newer builder. Install the latest release.	新的配置�
 The newest release could not be read. Try again later.	无法读取最新版本。稍后再试。
 The newest release is not signed with the builder's key, so it was not taken. Nothing was changed.	最新版本未使用构建器的密钥签名，因此未被接受。未做任何更改。
 The newest release is not signed, so it was not taken. Nothing was changed.	最新版本未签名，因此未被采用。一切都没有改变。
-The pack does not start this game	包没有开始这个游戏
+The pack does not start this game	包无法启动此游戏
 The pack folder holds the game files it was built from, it is not deleted	包文件夹保存其构建的游戏文件，不会被删除
 The pack folder is gone. It was moved or deleted outside the builder.	包文件夹消失了。它被移动或删除到构建器之外。
 The pack was not copied to the phone	包未复制到手机
 The pack was not copied. Check the cable and that USB debugging is allowed	包未被复制。检查电缆以及是否允许 USB 调试
 The packer kit and this game's build kit are not on this PC	打包器套件和这个游戏的构建套件不在这个电脑上
-The profiles are up to date	配置文件是最新的
+The profiles are up to date	配置已是最新
 The release found for this builder names another version, so the app it names was not installed. Nothing was changed.	为此构建器找到的版本命名了另一个版本，因此它命名的应用未安装。一切都没有改变。
 The report is gone from its folder	该报告已从其文件夹中消失
 The save is on the device	存档在设备上
@@ -627,7 +627,7 @@ This copy keeps its data inside its own folder, so the update cannot replace tha
 This copy was not started from its AppImage, so it cannot update itself. Download the new version from the release page (What's new).	该副本不是从其 AppImage 开始，因此它无法自行更新。从发布页面下载新版本（新增内容）。
 This game's save is in a folder picked in the app. The PC does not write there	该游戏的存档位于应用中选择的文件夹中。电脑没有写在那里
 This is the newest version.	这是最新版本。
-Tool check	刀具检查
+Tool check	工具检查
 Turn on Wireless debugging on the device	打开设备上的无线调试
 Type the six digits and the IP address and port the device shows	输入设备显示的六位数字以及 IP 地址和端口
 USB debugging is on and this PC is allowed	USB 调试已打开，并且允许此电脑
@@ -642,16 +642,16 @@ Updating	更新中
 Wait until the export or the check is done	等待导出或检查完成
 Waiting for Start on the PC	等待电脑上的启动
 Waiting for an answer on the PC	等待电脑的答复
-Waits for its build	等待它的构建
+Waits for its build	等待构建
 Waits until the app's build is done	等待应用的构建完成
 Waits until the game is closed	等到游戏结束
-Wireless	无线的
-Work files	工作档案
-Would leave less than 10 % free	会留下不到 10% 的免费空间
+Wireless	无线调试
+Work files	工作文件
+Would leave less than 10 % free	剩余空间将不足 10%
 Your files are unchanged. Drop them again once that is fixed.	您的文件未更改。修复后再次丢弃它们。
 a menu entry of that name is someone else's	该名称的菜单项是其他人的
 a pattern	一个模式
-a phone	一部电话
+a phone	一台手机
 a valid pattern	有效的模式
 adb closed the connection.	adb 关闭了连接。
 adb took too long to answer.	adb 花了太长时间才回答。
@@ -664,7 +664,7 @@ in a watched folder	在监视的文件夹中
 in the library's files	在游戏库的文件中
 just made an object	刚刚做了一个对象
 just now	现在
-kit downloads are not allowed	套件不允许下载
+kit downloads are not allowed	不允许下载套件
 kits-history.tsv is not a history	套件-history.tsv 不是历史
 long long	长长
 move game files to the PC	将游戏文件移动到电脑
@@ -673,8 +673,8 @@ no base game	没有基础游戏
 no signed manifest names this kit file	没有签名清单命名此套件文件
 no signed manifest on this PC to check the kit file against	此电脑上没有签名清单来检查套件文件
 not recorded in the pack	未记录在包中
-one base	一基地
-one writer	一位作家
+one base	一个基础版本
+one writer	只能有一个写入者
 probe failed	探测失败
 prod.keys chosen	prod.keys 已选择
 prod.keys is missing	prod.keys 缺失
