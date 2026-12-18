@@ -251,9 +251,10 @@ pub fn release() -> (String, Option<kits::PackerKit>) {
 /// bundle, or a copy run from source).
 fn engine(keys: &str, output: &str, jobs: &str) -> Builder {
     let (peanuts, kit) = release();
+    let program = base::app_root();
     let root = kit
         .and_then(|k| kits::Packer::default().path(&k))
-        .unwrap_or_else(base::app_root);
+        .unwrap_or_else(|| program.clone());
     let python = if cfg!(windows) {
         root.join("env").join("python.exe")
     } else {
@@ -275,7 +276,10 @@ fn engine(keys: &str, output: &str, jobs: &str) -> Builder {
             repo,
             tables: game_tables(),
         },
-        importer: ImporterExe::find(&root).map(|i| Arc::new(i) as Arc<dyn build::game::Importer>),
+        // the program's tools carry this fork's UTF-8 importer; a fetched packer kit may hold upstream's copy
+        importer: ImporterExe::find(&program)
+            .or_else(|| ImporterExe::find(&root))
+            .map(|i| Arc::new(i) as Arc<dyn build::game::Importer>),
         tools: Some(root.join("tools")),
         covers: data.join("covers"),
         data,
