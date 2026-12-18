@@ -1,7 +1,8 @@
 // Developed by @davdxpx
 //! sync: files. sendrecv_v2 (SYNC.TXT, file_sync_protocol.h): SND2 + path, then SND2 + mode + flags; RCV2 + path, then RCV2 + flags.
 //! The DATA blocks then carry one compressed stream (flag 4: zstd), still at most 64 KiB each. Used only when the server and the
-//! device both list the feature; otherwise SEND "path,mode" and RECV as before.
+//! device both list the feature; otherwise SEND "path,mode" and RECV as before. Where the device offers stat_v2 and ls_v2,
+//! LST2 and LIS2 carry 64-bit file sizes; the first protocol's STAT and LIST have 32-bit sizes.
 
 use crate::{Adb, Error, Result, ask, exact, exact_vec};
 use std::fs::File;
@@ -24,7 +25,7 @@ pub type Progress<'a> = Option<&'a mut dyn FnMut(u64) -> Result<()>>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Stat {
     pub mode: u32,
-    pub size: u32,
+    pub size: u64,
     pub mtime: u32,
 }
 
@@ -50,6 +51,8 @@ pub struct Sync {
     s: TcpStream,
     v2: bool,
     zstd: bool,
+    stat_v2: bool,
+    ls_v2: bool,
 }
 
 fn put_u32(out: &mut Vec<u8>, v: u32) {
@@ -58,6 +61,12 @@ fn put_u32(out: &mut Vec<u8>, v: u32) {
 
 fn u32_at(b: &[u8], at: usize) -> u32 {
     u32::from_le_bytes([b[at], b[at + 1], b[at + 2], b[at + 3]])
+}
+
+fn u64_at(b: &[u8], at: usize) -> u64 {
+    let mut v = [0u8; 8];
+    v.copy_from_slice(&b[at..at + 8]);
+    u64::from_le_bytes(v)
 }
 
 fn word(b: &[u8]) -> String {
@@ -73,10 +82,18 @@ impl Sync {
         let offered = adb.features(serial)?;
         let v2 = offered.contains("sendrecv_v2");
         let zstd = v2 && compress && offered.contains("sendrecv_v2_zstd");
+        let stat_v2 = offered.contains("stat_v2");
+        let ls_v2 = offered.contains("ls_v2");
         let mut s = adb.connect(timeout)?;
         ask(&mut s, &format!("host:transport:{serial}"))?;
         ask(&mut s, "sync:")?;
-        Ok(Self { s, v2, zstd })
+        Ok(Self {
+            s,
+            v2,
+            zstd,
+            stat_v2,
+            ls_v2,
+        })
     }
 
     /// Whether files go with zstd on this connection.
@@ -100,6 +117,26 @@ impl Sync {
 
     /// (mode, size, mtime) of a device path, None when it is not there.
     pub fn stat(&mut self, path: &str) -> Result<Option<Stat>> {
+        if self.stat_v2 {
+            self.say(b"LST2", path.as_bytes())?;
+            let mut answer = [0u8; 72];
+            exact(&mut self.s, &mut answer)?;
+            if &answer[..4] != b"LST2" && &answer[..4] != b"STA2" {
+                return Err(Error::Adb(format!(
+                    "adb answered {:?} to LST2.",
+                    word(&answer)
+                )));
+            }
+            if u32_at(&answer, 4) != 0 {
+                return Ok(None);
+            }
+            let st = Stat {
+                mode: u32_at(&answer, 24),
+                size: u64_at(&answer, 40),
+                mtime: u32_at(&answer, 56),
+            };
+            return Ok((st.mode != 0).then_some(st));
+        }
         self.say(b"STAT", path.as_bytes())?;
         let mut answer = [0u8; 16];
         exact(&mut self.s, &mut answer)?;
@@ -111,7 +148,7 @@ impl Sync {
         }
         let st = Stat {
             mode: u32_at(&answer, 4),
-            size: u32_at(&answer, 8),
+            size: u32_at(&answer, 8) as u64,
             mtime: u32_at(&answer, 12),
         };
         Ok((st.mode != 0).then_some(st))
@@ -119,6 +156,9 @@ impl Sync {
 
     /// Each entry in a device folder, without . and ..
     pub fn listdir(&mut self, path: &str) -> Result<Vec<Entry>> {
+        if self.ls_v2 {
+            return self.listdir_v2(path);
+        }
         let mut found = Vec::new();
         self.say(b"LIST", path.as_bytes())?;
         loop {
@@ -145,12 +185,45 @@ impl Sync {
             }
             let st = Stat {
                 mode: u32_at(&head, 4),
-                size: u32_at(&head, 8),
+                size: u32_at(&head, 8) as u64,
                 mtime: u32_at(&head, 12),
             };
             let name =
                 String::from_utf8_lossy(&exact_vec(&mut self.s, u32_at(&head, 16) as usize)?)
                     .into_owned();
+            if name != "." && name != ".." {
+                found.push(Entry { name, stat: st });
+            }
+        }
+    }
+
+    fn listdir_v2(&mut self, path: &str) -> Result<Vec<Entry>> {
+        let mut found = Vec::new();
+        self.say(b"LIS2", path.as_bytes())?;
+        loop {
+            let mut head = [0u8; 76];
+            exact(&mut self.s, &mut head)?;
+            match &head[..4] {
+                b"DONE" => return Ok(found),
+                b"DNT2" => {}
+                _ => {
+                    return Err(Error::Adb(format!(
+                        "adb answered {:?} to LIS2.",
+                        word(&head)
+                    )));
+                }
+            }
+            let name =
+                String::from_utf8_lossy(&exact_vec(&mut self.s, u32_at(&head, 72) as usize)?)
+                    .into_owned();
+            if u32_at(&head, 4) != 0 {
+                continue;
+            }
+            let st = Stat {
+                mode: u32_at(&head, 24),
+                size: u64_at(&head, 40),
+                mtime: u32_at(&head, 56),
+            };
             if name != "." && name != ".." {
                 found.push(Entry { name, stat: st });
             }

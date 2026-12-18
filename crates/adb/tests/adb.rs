@@ -188,7 +188,7 @@ fn files_both_ways(tmp: &Path, features: &str) -> FakeAdb {
         .unwrap()
         .unwrap();
     assert_eq!(
-        (st.size as u64, st.mtime),
+        (st.size, st.mtime),
         (fs::metadata(&local).unwrap().len(), 1_700_000_000)
     );
     assert!(adb.stat(SERIAL, "/sdcard/nothing").unwrap().is_none());
@@ -254,6 +254,29 @@ fn files_go_both_ways_with_their_time() {
             "{features}"
         );
     }
+}
+
+#[cfg(unix)]
+#[test]
+fn sizes_over_four_gib_are_read_with_sync_v2() {
+    use std::fs::File;
+
+    let tmp = scratch("big-size");
+    let fake = FakeAdb::start(&tmp.join("device"), THOR, None);
+    let dir = fake.path("/sdcard/big");
+    fs::create_dir_all(&dir).unwrap();
+    let big = dir.join("game.nup");
+    let want = (5u64 << 30) + 4321;
+    File::create(&big).unwrap().set_len(want).unwrap();
+    let adb = fake.adb();
+    let st = adb.stat(SERIAL, "/sdcard/big/game.nup").unwrap().unwrap();
+    assert_eq!(st.size, want);
+    let list = adb.listdir(SERIAL, "/sdcard/big").unwrap();
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0].stat.size, want);
+    let requests = fake.requests();
+    assert!(requests.iter().any(|r| r.starts_with("sync:LST2 ")));
+    assert!(requests.iter().any(|r| r.starts_with("sync:LIS2 ")));
 }
 
 #[test]

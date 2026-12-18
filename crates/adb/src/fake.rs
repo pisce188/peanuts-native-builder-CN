@@ -408,11 +408,11 @@ fn mtime(p: &Path) -> u32 {
         .map_or(0, |d| d.as_secs() as u32)
 }
 
-fn stat_of(p: &Path) -> (u32, u32, u32) {
+fn stat_of(p: &Path) -> (u32, u64, u32) {
     if p.is_dir() {
         (0o040000 | 0o771, 4096, mtime(p))
     } else {
-        let size = std::fs::metadata(p).map_or(0, |m| m.len() as u32);
+        let size = std::fs::metadata(p).map_or(0, |m| m.len());
         (0o100000 | 0o660, size, mtime(p))
     }
 }
@@ -438,9 +438,31 @@ fn sync(st: &Arc<State>, conn: &mut TcpStream) -> std::io::Result<()> {
                 let p = st.path(&arg);
                 let (mode, size, t) = if p.exists() { stat_of(&p) } else { (0, 0, 0) };
                 let mut msg = b"STAT".to_vec();
-                for v in [mode, size, t] {
+                for v in [mode, size as u32, t] {
                     msg.extend_from_slice(&v.to_le_bytes());
                 }
+                conn.write_all(&msg)?;
+            }
+            b"LST2" => {
+                let p = st.path(&arg);
+                let (error, mode, size, t) = if p.exists() {
+                    let (mode, size, t) = stat_of(&p);
+                    (0u32, mode, size, t)
+                } else {
+                    (2, 0, 0, 0)
+                };
+                let mut msg = b"LST2".to_vec();
+                msg.extend_from_slice(&error.to_le_bytes());
+                msg.extend_from_slice(&0u64.to_le_bytes()); // dev
+                msg.extend_from_slice(&0u64.to_le_bytes()); // ino
+                msg.extend_from_slice(&mode.to_le_bytes());
+                msg.extend_from_slice(&0u32.to_le_bytes()); // nlink
+                msg.extend_from_slice(&0u32.to_le_bytes()); // uid
+                msg.extend_from_slice(&0u32.to_le_bytes()); // gid
+                msg.extend_from_slice(&size.to_le_bytes());
+                msg.extend_from_slice(&0i64.to_le_bytes()); // atime
+                msg.extend_from_slice(&(t as i64).to_le_bytes()); // mtime
+                msg.extend_from_slice(&0i64.to_le_bytes()); // ctime
                 conn.write_all(&msg)?;
             }
             b"LIST" => {
@@ -453,7 +475,7 @@ fn sync(st: &Arc<State>, conn: &mut TcpStream) -> std::io::Result<()> {
                         let (mode, size, t) = stat_of(&child);
                         let name = child.file_name().unwrap().to_string_lossy().into_owned();
                         let mut msg = b"DENT".to_vec();
-                        for v in [mode, size, t, name.len() as u32] {
+                        for v in [mode, size as u32, t, name.len() as u32] {
                             msg.extend_from_slice(&v.to_le_bytes());
                         }
                         msg.extend_from_slice(name.as_bytes());
@@ -461,6 +483,36 @@ fn sync(st: &Arc<State>, conn: &mut TcpStream) -> std::io::Result<()> {
                     }
                 }
                 conn.write_all(b"DONE\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0")?;
+            }
+            b"LIS2" => {
+                let p = st.path(&arg);
+                if p.is_dir() {
+                    let mut children: Vec<_> =
+                        std::fs::read_dir(&p)?.flatten().map(|e| e.path()).collect();
+                    children.sort();
+                    for child in children {
+                        let (mode, size, t) = stat_of(&child);
+                        let name = child.file_name().unwrap().to_string_lossy().into_owned();
+                        let mut msg = b"DNT2".to_vec();
+                        msg.extend_from_slice(&0u32.to_le_bytes()); // error
+                        msg.extend_from_slice(&0u64.to_le_bytes()); // dev
+                        msg.extend_from_slice(&0u64.to_le_bytes()); // ino
+                        msg.extend_from_slice(&mode.to_le_bytes());
+                        msg.extend_from_slice(&0u32.to_le_bytes()); // nlink
+                        msg.extend_from_slice(&0u32.to_le_bytes()); // uid
+                        msg.extend_from_slice(&0u32.to_le_bytes()); // gid
+                        msg.extend_from_slice(&size.to_le_bytes());
+                        msg.extend_from_slice(&0i64.to_le_bytes()); // atime
+                        msg.extend_from_slice(&(t as i64).to_le_bytes()); // mtime
+                        msg.extend_from_slice(&0i64.to_le_bytes()); // ctime
+                        msg.extend_from_slice(&(name.len() as u32).to_le_bytes());
+                        msg.extend_from_slice(name.as_bytes());
+                        conn.write_all(&msg)?;
+                    }
+                }
+                let mut done = b"DONE".to_vec();
+                done.resize(76, 0);
+                conn.write_all(&done)?;
             }
             b"SEND" | b"SND2" => {
                 let (path, mode, flags) = if word == b"SND2" {
