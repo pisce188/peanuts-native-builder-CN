@@ -42,11 +42,14 @@ python3 -m tools.l10n.sync --strict
 
 ### 本分支（含简体中文）
 
-本分支的 Windows 构建由 GitHub Actions 工作流 [Build Windows Standalone Builder](.github/workflows/build-windows.yml) 完成，可在本仓库的 [Actions 页面](https://github.com/pisce188/peanuts-native-builder-CN/actions) 打开最近一次成功运行，下载 `windows-files` 产物；其中包含：
+本分支的 Windows 和 Linux 构建由 GitHub Actions 工作流 [Build Windows Standalone Builder](.github/workflows/build-windows.yml) 完成。当前版本发布在 **[本仓库 Releases](https://github.com/pisce188/peanuts-native-builder-CN/releases/latest)**，其中包含：
 
-- `PeanutsBuilder-Windows-Portable-<版本>.zip`：免安装便携包
-- `PeanutsBuilder-Setup-<版本>.exe`：安装版
-- `packer-<上游提交>.zip`：打包器套件（一般无需手动下载，构建器会按提示获取）
+- `PeanutsBuilder-Windows-Portable-<版本>.zip`：Windows 免安装便携包
+- `PeanutsBuilder-Setup-<版本>.exe`：Windows 安装版
+- `PeanutsBuilder-Linux-x86_64-<版本>.AppImage`：Linux 单文件程序（`chmod +x` 后运行）
+- `packer-<上游提交>.zip` / `packer-<上游提交>-linux-x86_64.zip`：Windows / Linux 打包器套件（一般无需手动下载，构建器会按提示获取）
+
+也可以在 [Actions 页面](https://github.com/pisce188/peanuts-native-builder-CN/actions) 最近一次成功运行中下载 `windows-files`、`linux-files` 和 `release-<版本>` 产物。
 
 构建产物为未签名文件；Windows SmartScreen 可能会提示，请选择「更多信息」→「仍要运行」。
 
@@ -78,6 +81,20 @@ python3 -m tools.l10n.sync --strict
 - **缺少的更新**：版本不受支持时，构建页面会指出需要的更新，并在游戏旁边、监视的文件夹或库中查找它。**添加更新或 DLC** 可以手动添加。
 - **连续构建多个游戏**：一次拖入五个游戏或整个文件夹，它们会在 **任务** 中依次构建。即使重启，任务列表仍会保留。
 - **库**：列出你构建过的每个包，以及它是用什么构建的、是否已过期。可在卡片上复制、导出或重新构建。
+
+### 仅能在设备上构建的游戏
+
+部分游戏有一步只能在 Android 设备上的 Peanuts Native 应用内完成。当前 Windows 版打包器不会在电脑上执行这些步骤，因此这些游戏在 Windows 上会显示 **「此游戏必须在设备上构建」**，并且不提供「构建」按钮。典型情况包括：
+
+- 着色器位于 Unreal 着色器包中（profile 的 `shader_map.tsv` 使用 `/ue_shaders/`），需要设备上的游戏代码解码，例如 **TRIANGLE STRATEGY**（`0100CC80140F8000`，Unreal Engine 4.27）；
+- 需要在运行时捕获 GLSLC 着色器（profile 使用 `/glslc_capture/`）。
+
+这不是中文路径、汉化或本分支引入的问题，而是上游「必须在设备上完成」步骤的 Windows 限制。处理方式：
+
+1. 按构建器提示把游戏文件复制到 Android 设备；
+2. 在设备上的 Peanuts Native 应用里选择该游戏，使用应用内的 **「构建」**。
+
+如果已经准备好解码后的文件，也可以在启动构建器前设置 `DM_UE_SHADERS`（指向包含 `*.ushaderbytecode` 文件的目录）或 `DM_GLSLC_CAPTURE`（指向 GLSLC 捕获文件目录），上游打包脚本会跳过对应的设备步骤；普通用户无需这样做。
 
 ### 设备
 
