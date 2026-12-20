@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/builder-library-zh.png" alt="库页面：已构建的游戏、版本与就绪状态" width="760">
+  <img src="docs/builder-library-zh-1.4.6.1.png" alt="库页面：已构建的游戏、版本与就绪状态" width="760">
 </p>
 
 电脑构建游戏比手机快得多。把游戏拖到窗口里，点击构建，构建器就会把它复制到每一台需要的设备上，同时备份它们的存档，并在游戏停止运行时告诉你。
@@ -76,11 +76,7 @@ python3 -m tools.l10n.sync --strict
 
 ### 构建
 
-<img src="docs/builder-add-zh.png" alt="将游戏拖入窗口，或选择文件、选择文件夹" width="560">
-
-<img src="docs/builder-building-zh.png" alt="正在构建游戏：步骤与进度" width="560">
-
-<img src="docs/builder-ready-zh.png" alt="游戏构建完成，可以导出到手机或打开文件夹" width="560">
+<img src="docs/builder-add-zh-1.4.6.1.png" alt="将游戏拖入窗口，或选择文件、选择文件夹" width="560">
 
 - **拖放游戏**：把 `.nsp`、`.xci`、`.nsz`、`.xcz` 或 `.nup` 文件，或者转储文件夹，拖到窗口上。
 - **构建前先确认**：显示游戏图片、版本和 DLC，是否支持该版本，以及空间是否充足。
@@ -104,14 +100,14 @@ python3 -m tools.l10n.sync --strict
 
 ### 设备
 
-<img src="docs/builder-devices-zh.png" alt="设备页面：通过 Wi-Fi 连接的掌机及其游戏状态" width="560">
+<img src="docs/builder-devices-zh-1.4.6.1.png" alt="设备页面：通过 Wi-Fi 连接的掌机及其游戏状态" width="560">
 
 - **认识每台设备**：插入手机或掌机，或通过 Wi-Fi 配对。对设备上的每个游戏，都能看到它已就绪、有更新在等待还是需要构建，即使设备已拔下也能查看。
 - **一键更新到最新**：一个按钮即可规划要构建和复制的内容、哪些放得下以及需要多久。每个游戏只构建一次，再复制到所有需要的设备。
 - **可断点续传的复制**：只发送发生变化的部分，拔掉数据线也不怕，不会留下复制了一半的游戏。
 - **设备端联动**：设备插入期间，其上的 Peanuts Native 可以显示电脑正在为它做什么，并在应用支持后一键从电脑获取游戏。
 
-<img src="docs/builder-library-copying-zh.png" alt="库页面：正在把游戏复制到掌机" width="560">
+<img src="docs/builder-library-copying-zh-1.4.6.1.png" alt="库页面：正在把游戏复制到掌机" width="560">
 
 ### 存档与初始化
 
