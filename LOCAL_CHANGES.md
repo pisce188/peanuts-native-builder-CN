@@ -3,9 +3,10 @@
 本文件记录本分支 `pisce188/peanuts-native-builder-CN` 相对上游 `davdxpx/peanuts-native-builder` 的有意改动，供上游发布新版本后逐项核对。
 
 - 上游基线：`95cd3bc`（Builder 1.4.6，基于 Peanuts Native 0.2.2.1 / `b208b0cc`）
-- 最近核对日期：2026-12-18
+- 最近核对日期：2026-12-20
 - 本地发布：见 [本仓库 Releases](https://github.com/pisce188/peanuts-native-builder-CN/releases)
 - 原则：上游已实现同等修复的，删除对应的本地补丁；本地化层作为分支核心长期保留。
+- 版本号：本地小修复使用第四段 hotfix（`1.4.6.1`、`1.4.6.2`……）；上游发布新版本时，以合并后的上游 `VERSION` 为准。
 
 ## 1. 简体中文 / English 双语层（长期保留）
 
@@ -52,6 +53,7 @@
 - 本仓库 Releases 的 Windows / Linux 包由 GitHub Actions 构建，文件未签名；发布资产不包含有效的 `release.json.sig`（本分支没有上游的更新签名私钥）。
 - 辅助分支 `issue-attachments` 存放提给上游 issue 的截图；它不是源码分支，不参与构建。
 - `.gitignore` 增加 `l10n/report/`（本地化报告输出）。
+- 版本号规则：`VERSION` 使用四段本地 hotfix 版本（当前 `1.4.6.1`），`.github/scripts/release_version.py` 支持 `MAJOR.MINOR.PATCH.HOTFIX`；三段的 VERSION 仍按上游规则进入下一个 PATCH。
 
 ## 5. 上游 issue 对照
 

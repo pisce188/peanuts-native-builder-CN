@@ -28,12 +28,27 @@ class ReleaseVersionTests(unittest.TestCase):
         tags.append("v" + next_version("1.0.0", tags))
         self.assertEqual(tags, ["v1.0.0", "v1.0.1", "v1.0.2"])
 
+    def test_local_hotfix_version_not_released(self):
+        self.assertEqual(next_version("1.4.6.1\n", ["v1.4.6"]), "1.4.6.1")
+
+    def test_local_hotfix_version_already_released(self):
+        self.assertEqual(
+            next_version("1.4.6.1", ["v1.4.6", "v1.4.6.1"]), "1.4.6.2"
+        )
+
+    def test_plain_version_moves_past_hotfix_tags(self):
+        self.assertEqual(
+            next_version("1.4.6", ["v1.4.6", "v1.4.6.1"]), "1.4.7"
+        )
+
     def test_other_minor_lines_do_not_count(self):
         self.assertEqual(next_version("1.0.0", ["v1.0.0", "v1.1.4", "v2.0.0"]), "1.0.1")
 
     def test_broken_version_stops(self):
         with self.assertRaises(ValueError):
             next_version("1.0", [])
+        with self.assertRaises(ValueError):
+            next_version("1.4.6.1.2", [])
 
 
 if __name__ == "__main__":
