@@ -49,6 +49,7 @@
 ## 4. 文档、发布与其它
 
 - `README.md`：说明 Windows 上仅能在设备上构建的游戏（Unreal 着色器 / GLSLC 捕获类），并将下载入口指向本仓库 Releases（`b7e0360`）。
+- `README.md` 的界面截图使用简体中文界面（本地化后重新截取）。
 - 本仓库 Releases 的 Windows / Linux 包由 GitHub Actions 构建，文件未签名；发布资产不包含有效的 `release.json.sig`（本分支没有上游的更新签名私钥）。
 - 辅助分支 `issue-attachments` 存放提给上游 issue 的截图；它不是源码分支，不参与构建。
 - `.gitignore` 增加 `l10n/report/`（本地化报告输出）。
