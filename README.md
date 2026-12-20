@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/builder-tasks.png" alt="任务页：正在构建的游戏，以及旁边等待同步的 AYN Thor 和 Pixel 8" width="760">
+  <img src="docs/builder-library-zh.png" alt="库页面：已构建的游戏、版本与就绪状态" width="760">
 </p>
 
 电脑构建游戏比手机快得多。把游戏拖到窗口里，点击构建，构建器就会把它复制到每一台需要的设备上，同时备份它们的存档，并在游戏停止运行时告诉你。
@@ -76,7 +76,11 @@ python3 -m tools.l10n.sync --strict
 
 ### 构建
 
-<img src="docs/builder-ready.png" alt="从文件中识别出游戏，可以开始构建" width="560">
+<img src="docs/builder-add-zh.png" alt="将游戏拖入窗口，或选择文件、选择文件夹" width="560">
+
+<img src="docs/builder-building-zh.png" alt="正在构建游戏：步骤与进度" width="560">
+
+<img src="docs/builder-ready-zh.png" alt="游戏构建完成，可以导出到手机或打开文件夹" width="560">
 
 - **拖放游戏**：把 `.nsp`、`.xci`、`.nsz`、`.xcz` 或 `.nup` 文件，或者转储文件夹，拖到窗口上。
 - **构建前先确认**：显示游戏图片、版本和 DLC，是否支持该版本，以及空间是否充足。
@@ -100,7 +104,7 @@ python3 -m tools.l10n.sync --strict
 
 ### 设备
 
-<img src="docs/builder-plan.png" alt="让所有设备更新到最新：为 AYN Thor 和 Pixel 8 规划要构建和复制的内容" width="560">
+<img src="docs/builder-devices-zh.png" alt="设备页面：通过 Wi-Fi 连接的掌机及其游戏状态" width="560">
 
 - **认识每台设备**：插入手机或掌机，或通过 Wi-Fi 配对。对设备上的每个游戏，都能看到它已就绪、有更新在等待还是需要构建，即使设备已拔下也能查看。
 - **一键更新到最新**：一个按钮即可规划要构建和复制的内容、哪些放得下以及需要多久。每个游戏只构建一次，再复制到所有需要的设备。
@@ -109,8 +113,6 @@ python3 -m tools.l10n.sync --strict
 
 ### 存档与初始化
 
-<img src="docs/builder-saves.png" alt="AYN Thor 和 Pixel 8 上某个游戏的存档备份" width="560">
-
 - **备份**：每次设备连接时，以及设备上的游戏关闭后，发生变化的存档都会备份到电脑上。
 - **恢复**：还原较早的存档，或把存档带到另一台设备。设备自己的存档会先被备份。
 - **在另一台设备上继续**：在 Thor 上玩过、现在插上了 Pixel？构建器会提示把较新的存档放到 Pixel 上；如果两边都发生了变化，它会询问使用哪一份。
@@ -118,14 +120,10 @@ python3 -m tools.l10n.sync --strict
 
 ### 出问题时
 
-<img src="docs/builder-report-stopped.png" alt="在 AYN Thor 上停止运行的游戏，以及「生成报告」" width="560">
-
 - **问题报告**：游戏停止运行后，下次插入设备时构建器会获取它的日志。**生成报告** 会把日志、设备信息、应用和包放进同一个文件夹，并隐去你的文件夹名称和序列号。
 - **实时日志**：实时查看 Peanuts Native 及其游戏在设备上写入的内容。
 
 ### 监视的文件夹
-
-<img src="docs/builder-watch-notice.png" alt="在监视的文件夹中发现更新，并提示用于 AYN Thor 和 Pixel 8" width="560">
 
 添加你的「下载」文件夹或任意其他文件夹。当库中某个游戏的更新或 DLC 出现在其中时，构建器会提示构建它，并复制到所有拥有该游戏的设备。新游戏则会出现 **构建** 提示。
 
