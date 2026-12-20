@@ -54,6 +54,7 @@
 - 辅助分支 `issue-attachments` 存放提给上游 issue 的截图；它不是源码分支，不参与构建。
 - `.gitignore` 增加 `l10n/report/`（本地化报告输出）。
 - 版本号规则：`VERSION` 使用四段本地 hotfix 版本（当前 `1.4.6.1`），`.github/scripts/release_version.py` 支持 `MAJOR.MINOR.PATCH.HOTFIX`；三段的 VERSION 仍按上游规则进入下一个 PATCH。
+- Linux 打包环境：micromamba `2.10.0-0` 的官方资产在 2026-12-18 被重新上传，`.github/scripts/linux_packer.sh` 的固定 SHA-256 已更新为官方当前摘要（上游脚本仍保留旧摘要时 Linux 构建会失败）；上游同步更新后可删除此差异。
 
 ## 5. 上游 issue 对照
 
