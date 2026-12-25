@@ -40,6 +40,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      # the compiled dependencies are most of every run: kept between runs, failures included, since a red clippy run
+      # still leaves the crates it built behind for the next one
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
       - name: Rust stable, with rustfmt and clippy
         run: |
           rustup toolchain install stable --profile minimal --component rustfmt,clippy
@@ -82,19 +87,6 @@ jobs:
         with:
           name: rust-qml-pictures
           path: pictures
-      - name: The size of the builder with Qt
-        if: runner.os == 'Windows'
-        shell: bash
-        run: |
-          cargo build --release -p app
-          mkdir -p deploy
-          cp target/release/PeanutsBuilder.exe deploy/
-          "$QT_ROOT_DIR/bin/windeployqt.exe" --release --qmldir gui/qml --no-translations --no-system-d3d-compiler --no-opengl-sw deploy/PeanutsBuilder.exe > /dev/null
-          (cd deploy && 7z a -tzip -mx=9 ../deploy.zip . > /dev/null)
-          echo "program: $(du -h target/release/PeanutsBuilder.exe | cut -f1)"
-          echo "deployed folder: $(du -sh deploy | cut -f1)"
-          echo "zip: $(du -h deploy.zip | cut -f1)"
-
   check-upstream:
     runs-on: ubuntu-latest
     outputs:
@@ -181,6 +173,11 @@ jobs:
     steps:
       - name: Checkout builder repo
         uses: actions/checkout@v4
+
+      # the release build is cold every run without this: the same crates the rust job built, on the same runner
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
 
       - name: Checkout upstream peanuts-native at its latest release
         uses: actions/checkout@v4
