@@ -31,7 +31,7 @@ pub const LATEST: &str =
 /// The Chinese edition this builder installs (LOCAL_CHANGES.md): the release of the fork, signed with the fork's own key.
 pub const CN_REPO: &str = "pisce188/peanuts-native-CN";
 pub const CN_APK_VERSION: &str = "0.2.3.1";
-pub const CN_APK_SHA256: &str = "46d1f46df4dfa04fec2d7eea009bc5556197e235dbfad40ff00773ab0d3325e5";
+pub const CN_APK_SHA256: &str = "8484a3694727ff40f2202a940411ee833cde782b25a40d4d41c88b307951cb9f";
 static RE_APK: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^PeanutsNative-(\d+\.\d+\.\d+(?:\.\d+)?)\.apk$").unwrap());
 static RE_TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^v[0-9A-Za-z.-]{1,40}$").unwrap());
@@ -1009,10 +1009,7 @@ impl Updates {
             Err(e) => {
                 self.words.remove(serial);
                 (
-                    Some(format!(
-                        "Peanuts Native was not updated. {}",
-                        e.text().trim_end_matches('.')
-                    )),
+                    Some(format!("Peanuts Native was not updated. {}", e.text())),
                     false,
                 )
             }

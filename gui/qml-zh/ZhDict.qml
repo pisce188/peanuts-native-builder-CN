@@ -884,7 +884,9 @@ QtObject {
         "Info update": "信息更新",
         "Rebuild needed": "需要重新构建",
         "a newer version": "更新的版本",
-        "packer": "打包器"
+        "packer": "打包器",
+        "Move it to the PC": "移到电脑",
+        "Outside the folders the PC looks after": "不在电脑查看的文件夹中"
     })
     readonly property var patterns: [
         [new RegExp("^Version (.+), based on Peanuts Native (.+)$", "g"), "版本 $1，基于 Peanuts Native $2"],
@@ -988,7 +990,10 @@ QtObject {
         [new RegExp("^Plug the (.*?) in again\\. The setup carries on from here$", "g"), "再次插入 $1。设置从这里开始"],
         [new RegExp("^The backup holds (.*?), which is not a save of this game$", "g"), "备份保存的是$1，它不是这个游戏的存档"],
         [new RegExp("^The copy on the device is not right \\((.*?)\\)\\. Copy it again$", "g"), "设备上的副本不正确 ($1)。再复制一次"],
-        [new RegExp("^The device has Peanuts Native (.*?), the PC builds for (.*?)$", "g"), "该设备具有 Peanuts Native $1，电脑为 $2 构建"],
+        [new RegExp("^(.+)\\. (Update Peanuts Native on the device|Update Peanuts Native on the device first|Update the builder on this PC|Build and copy|Build and copy the update|Copy the game)$", "g"), "$1。$2"],
+        [new RegExp("^(.+)\\. (Move it to the PC|Outside the folders the PC looks after)$", "g"), "$1。$2"],
+        [new RegExp("^(.+)\\. Kept before a save was put on it$", "g"), "$1。写入存档前已保留"],
+        [new RegExp("^The device has Peanuts Native (.*?), the PC builds for (.*?)$", "g"), "设备上装的是 Peanuts Native $1，电脑为 $2 构建"],
         [new RegExp("^More than (.*?) folders, so it is read every 10 minutes$", "g"), "超过 $1 文件夹，因此每 10 分钟读取一次"],
         [new RegExp("^(.*?) of (.*?) removed\\. The rest changed since it was read$", "g"), "$1 的 $2 已删除。阅读后其余部分发生了变化"],
         [new RegExp("^The app's first start could not be followed\\. (.*?)$", "g"), "无法跟踪应用的首次启动。$1"],
@@ -1087,6 +1092,8 @@ QtObject {
         [new RegExp("^The (.*?) is up to date$", "g"), "$1 是最新的"],
         [new RegExp("^adb answered (.*?) to (.*?)\\.$", "g"), "adb 回答了 $1 到 $2。"],
         [new RegExp("^(.*?) is not the kit of (.*?)$", "g"), "$1 不是 $2 的套件"],
+        [new RegExp("^(Update the app first|Needs a build|Building on the device|Update on the PC|A newer build is possible|Only the device can build it|Update the builder first|Copying|Ready) · (.+)$", "g"), "$1 · $2"],
+        [new RegExp("^(.+?) · ([\\d.]+ (?:KB|MB|GB)(?:\\..*)?)$", "g"), "$1 · $2"],
         [new RegExp("^(.*?) Peanuts Native (.*?)$", "g"), "$1 Peanuts Native $2"],
         [new RegExp("^Clean up on the (.*?)$", "g"), "清理 $1"],
         [new RegExp("^Last looked (.*?) at (.*?)$", "g"), "最后一次查看 $1 于 $2"],

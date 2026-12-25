@@ -97,3 +97,8 @@ Not synced yet	尚未同步
 Picture saved	图片已保存
 Stopped copying to the phone.	已停止复制到手机。
 A game file has no ticket	游戏文件缺少 ticket
+Update the app first · The device has Peanuts Native 0.2.2, the PC builds for 0.2.3. Update Peanuts Native on the device	首先更新应用 · 设备上装的是 Peanuts Native 0.2.2，电脑为 0.2.3 构建。更新设备上的 Peanuts Native
+A pack whose game is gone · 169 MB	游戏已不存在的包 · 169 MB
+A second pack the app does not use · 161 MB. Outside the folders the PC looks after	应用不使用的第二个包 · 161 MB。不在电脑查看的文件夹中
+Left by a copy that stopped · 7.6 GB. Move it to the PC	留下一份停止的副本 · 7.6 GB。移到电脑
+Peanuts Native was not updated. The Peanuts Native on the device was signed with another key, so it cannot be updated in place. Nothing was changed. The PC never uninstalls it: that would delete its saves and packs. The Chinese edition is signed with its own key: uninstall the app on the phone yourself, then try again.	Peanuts Native 未更新。设备上的 Peanuts Native 是用另一个密钥签名的，因此无法原地更新。一切都没有改变。PC 从不卸载它：那会删除它的存档和包。中文版使用它自己的密钥签名：请自行在手机上卸载该应用，然后再试一次。
