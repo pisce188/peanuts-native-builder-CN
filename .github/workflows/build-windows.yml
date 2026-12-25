@@ -558,6 +558,11 @@ jobs:
       - name: Checkout builder repo
         uses: actions/checkout@v4
 
+      # the release build is cold every run without this, and this job is now the longest of the run
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
       - name: Checkout upstream peanuts-native at its latest release
         # the same release as build-windows: both packer kits come from the Peanuts Native release players have
         uses: actions/checkout@v4
