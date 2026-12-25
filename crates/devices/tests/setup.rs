@@ -889,6 +889,15 @@ fn the_official_app_is_backed_up_removed_and_the_chinese_edition_put_in_its_plac
 }
 
 #[test]
+fn the_official_app_with_the_same_three_numbers_is_replaced() {
+    // the official release is 0.2.3 and the Chinese edition is 0.2.3.1: the same three numbers still need the replace
+    let c = Case::new("replace-023");
+    let phone = Phone::new(&c.tmp.join("device"), "0.2.3", false);
+    let fake = c.fake(&phone);
+    assert!(setup::replace_needed(&fake.adb(), PIXEL, &cn_apk()).unwrap());
+}
+
+#[test]
 fn a_newer_official_app_is_left_as_it_is() {
     let c = Case::new("replace-newer");
     c.cache_apk();
