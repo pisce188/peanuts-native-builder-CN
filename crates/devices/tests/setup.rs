@@ -859,10 +859,14 @@ fn the_official_app_is_backed_up_removed_and_the_chinese_edition_put_in_its_plac
         b"the pack",
     );
 
-    // the fork's fourth number is what tells the Chinese edition from the official app
-    assert!(setup::chinese("0.2.3.1") && !setup::chinese("0.2.2") && !setup::chinese("0.2.3"));
+    // the control interface's own file: written again by each app, so it stays out of the backup
+    write(
+        &c.tmp
+            .join("device")
+            .join(format!("{app}/ctl/status.json").trim_start_matches('/')),
+        b"{}",
+    );
     let adb = fake.adb();
-    assert!(setup::replace_needed(&adb, PIXEL, &cn_apk()).unwrap());
 
     let folder = c.data.join("before-the-chinese-edition").join(PIXEL);
     let folder_for_apk = c.data.join("setup");
@@ -883,18 +887,48 @@ fn the_official_app_is_backed_up_removed_and_the_chinese_edition_put_in_its_plac
         b"the pack"
     );
     assert_eq!(*phone.have.lock().unwrap(), "0.2.3.1");
-
-    // the Chinese edition is in place: nothing more to remove
-    assert!(!setup::replace_needed(&adb, PIXEL, &cn_apk()).unwrap());
+    assert!(!folder.join("files/ctl/status.json").exists());
+    // and they went back on the device: removing the app took that folder with it
+    assert_eq!(got.put_back_failed, None);
+    assert_eq!(
+        std::fs::read(
+            c.tmp
+                .join("device")
+                .join(saves.trim_start_matches('/'))
+                .join("slot1.sav")
+        )
+        .unwrap(),
+        b"the save"
+    );
+    assert_eq!(
+        std::fs::read(
+            c.tmp
+                .join("device")
+                .join(packs.trim_start_matches('/'))
+                .join("pack.tsv")
+        )
+        .unwrap(),
+        b"the pack"
+    );
 }
 
 #[test]
-fn the_official_app_with_the_same_three_numbers_is_replaced() {
-    // the official release is 0.2.3 and the Chinese edition is 0.2.3.1: the same three numbers still need the replace
-    let c = Case::new("replace-023");
-    let phone = Phone::new(&c.tmp.join("device"), "0.2.3", false);
+fn the_official_app_with_a_hotfix_number_of_its_own_is_refused_like_any_other() {
+    // upstream ships hotfix releases too (0.2.2.2): the fourth number never tells the two editions apart, only the key does
+    let c = Case::new("replace-0222");
+    c.cache_apk();
+    let phone = Phone::new(&c.tmp.join("device"), "0.2.2.2", false);
     let fake = c.fake(&phone);
-    assert!(setup::replace_needed(&fake.adb(), PIXEL, &cn_apk()).unwrap());
+    fake.set_install(phone.install(
+        "0.2.3.1",
+        "Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Package dev.nxnative.android.peanuts signatures do not match previously installed version; ignoring!]\n",
+    ));
+    let folder = c.data.join("setup");
+    write(&folder.join(cn_apk().name), APK);
+    let apk = |e: &ApkEntry| setup::get_apk(e, &folder, &|_, dest, _| Ok(dest.to_path_buf()));
+    let e = setup::app_step(&fake.adb(), PIXEL, &cn_apk(), &apk, &mut |_| {}).unwrap_err();
+    assert!(e.another_key());
+    assert_eq!(*phone.have.lock().unwrap(), "0.2.2.2");
 }
 
 #[test]
@@ -903,15 +937,9 @@ fn a_newer_official_app_is_left_as_it_is() {
     c.cache_apk();
     let phone = Phone::new(&c.tmp.join("device"), "0.2.4", false);
     let fake = c.fake(&phone);
-    let adb = fake.adb();
-    assert!(!setup::replace_needed(&adb, PIXEL, &cn_apk()).unwrap());
-}
-
-#[test]
-fn a_phone_without_the_app_has_nothing_to_replace() {
-    let c = Case::new("replace-none");
-    let phone = Phone::new(&c.tmp.join("device"), "", false);
-    let fake = c.fake(&phone);
-    let adb = fake.adb();
-    assert!(!setup::replace_needed(&adb, PIXEL, &cn_apk()).unwrap());
+    let got = c.app_step(&fake.adb(), b"").unwrap();
+    assert_eq!(got.done, "already");
+    assert_eq!(got.version, "0.2.4");
+    assert_eq!(*phone.have.lock().unwrap(), "0.2.4");
+    assert!(fake.installs().is_empty());
 }

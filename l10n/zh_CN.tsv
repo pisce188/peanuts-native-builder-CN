@@ -597,6 +597,7 @@ The kits are not fetched	未获取套件
 The kits were refused	套件下载被拒绝
 The list of newer packers could not be read	无法读取较新的打包器列表
 The Peanuts Native on the device was signed with another key, so it cannot be updated in place. Nothing was changed. The PC never uninstalls it: that would delete its saves and packs. The Chinese edition is signed with its own key: uninstall the app on the phone yourself, then try again.	设备上的 Peanuts Native 是用另一个密钥签名的，因此无法原地更新。一切都没有改变。PC 从不卸载它：那会删除它的存档和包。中文版使用它自己的密钥签名：请自行在手机上卸载该应用，然后再试一次。
+The Peanuts Native on the device was signed with another key, so it cannot be updated in place. Nothing was changed. Uninstall the app on the phone yourself, then try again.	设备上的 Peanuts Native 是用另一个密钥签名的，因此无法原地更新。一切都没有改变。请自行在手机上卸载该应用，然后再试一次。
 The list of newer packers is not signed	较新的打包器列表未签名
 The list of newer packers is not signed with the builder's key	较新的打包器列表未使用构建器的密钥进行签名
 The live log was not saved	实时日志未保存

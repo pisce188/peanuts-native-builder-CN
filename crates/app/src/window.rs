@@ -1112,7 +1112,7 @@ fn replace_question(serial: &str, entry: &devices::setup::ApkEntry, name: &str) 
         "version": version,
         "title": "The device has the official Peanuts Native",
         "detail": format!(
-            "It is signed with another key, so it cannot be updated in place. Putting Peanuts Native {} on the {} back up the app's saves and packs to {}, then removes the official app and installs the Chinese edition. A game may not run meanwhile.",
+            "It is signed with another key, so it cannot be updated in place. Putting Peanuts Native {} on the {} backs the app's own folder up to {}, removes the official app, installs the Chinese edition and puts that folder back. prod.keys, the firmware fonts and the app's settings live inside the app and go with it: pick them again after the install. A game may not run meanwhile.",
             version, name, folder.display()
         ),
         "folder": folder.to_string_lossy(),
@@ -1364,26 +1364,21 @@ fn update_app(serial: String) {
     let Some(qt) = qt() else { return };
     std::thread::spawn(move || {
         let mut say = |_: &str| {};
-        // None: the device has the official app, so the question goes up first instead of the update
+        // the update itself first: only an app signed with another key refuses it, and only then is the device asked
         let (entry, got) = match the_app(entry, &mut say) {
-            Ok(entry) => match devices::setup::replace_needed(&adb, &transport, &entry) {
-                Ok(true) => (Some(entry), None),
-                Ok(false) => {
-                    let got =
-                        devices::setup::app_step(&adb, &transport, &entry, &apk_file, &mut say);
-                    (Some(entry), Some(got))
-                }
-                Err(e) => (Some(entry), Some(Err(e))),
-            },
-            Err(e) => (None, Some(Err(e))),
+            Ok(entry) => {
+                let got = devices::setup::app_step(&adb, &transport, &entry, &apk_file, &mut say);
+                (Some(entry), got)
+            }
+            Err(e) => (None, Err(e)),
         };
         let _ = qt.queue(move |_| {
             let Some((words, refresh)) = with(|s| {
                 if let Some(entry) = &entry {
                     s.apk = Some(entry.clone());
                 }
-                let Some(got) = got else {
-                    // the device's Peanuts Native is the official one: ask before anything is downloaded or removed
+                if got.as_ref().is_err_and(|e| e.another_key()) {
+                    // the device has the official Peanuts Native: ask before it is backed up and removed
                     let name = s
                         .devices
                         .hub
@@ -1395,7 +1390,7 @@ fn update_app(serial: String) {
                     s.app_updates.words.remove(&serial);
                     s.replace = entry.as_ref().map(|e| replace_question(&serial, e, &name));
                     return None;
-                };
+                }
                 Some(s.app_updates.done(&s.devices.hub, &serial, got))
             })
             .flatten() else {
@@ -1485,10 +1480,16 @@ fn replace_app(serial: String) {
                     let (words, refresh) =
                         s.app_updates.done(&s.devices.hub, &serial, Ok(done.step));
                     let words = match (words, done.backup) {
-                        (Some(words), Some(backup)) => Some(format!(
-                            "{words}. The app's saves and packs from the device are backed up in {}",
-                            backup.display()
-                        )),
+                        (Some(words), Some(backup)) => Some(match done.put_back_failed {
+                            Some(why) => format!(
+                                "{words}. The app's saves and packs are backed up in {}, but they could not be put back on the device: {why}",
+                                backup.display()
+                            ),
+                            None => format!(
+                                "{words}. The app's saves and packs are back where the app keeps them; a copy is in {}",
+                                backup.display()
+                            ),
+                        }),
                         (words, _) => words,
                     };
                     (words, refresh)

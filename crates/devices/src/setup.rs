@@ -167,23 +167,6 @@ pub fn refusal(answer: &str) -> String {
     format!("Peanuts Native was not installed. The device said: {answer}")
 }
 
-/// Whether `version` is this fork's Chinese edition: the fourth number, the hotfix, is never 0 there and always 0 upstream.
-pub fn chinese(version: &str) -> bool {
-    let v = version_of(version);
-    v.len() == 4 && v[3] > 0
-}
-
-/// Whether the device's Peanuts Native must be removed before this builder's app can go in: it is there, it is the official app
-/// (another key: [`chinese`]), and it is older than `entry`'s. A newer app is left as it is.
-pub fn replace_needed(adb: &Adb, transport: &str, entry: &ApkEntry) -> Result<bool> {
-    let pkg = control::RELEASE;
-    if !control::packages(adb, transport)?.iter().any(|p| p == pkg) {
-        return Ok(false);
-    }
-    let have = devices::app_version(adb, transport, pkg)?;
-    Ok(!have.is_empty() && !chinese(&have) && version_of(&have) < version_of(&entry.version))
-}
-
 /// Removes the app from the device. Only the way in for a device that has the official Peanuts Native: it takes the app's saves
 /// and packs with it, which is why the window asks first and [`backup_app`] runs before.
 pub fn uninstall(adb: &Adb, transport: &str, package: &str) -> Result<()> {
@@ -199,6 +182,12 @@ pub fn uninstall(adb: &Adb, transport: &str, package: &str) -> Result<()> {
         "The app could not be removed. The device said: {}",
         [r.out.trim(), r.err.trim()].join(" ").trim()
     )))
+}
+
+/// The part of the app's folder the app writes again each start: the control interface's own files. Left out of the backup and
+/// of what goes back on the device, so an old status.json never outlives the app that wrote it.
+fn transient(rel: &str) -> bool {
+    rel.starts_with("files/ctl/")
 }
 
 /// Copies the app's own folder on the device (`Android/data/<package>`) to `into`: its saves, the packs it built, its records.
@@ -217,6 +206,9 @@ pub fn backup_app(
     let write = |e: std::io::Error| setup(format!("The backup could not be written ({e})"));
     std::fs::create_dir_all(into).map_err(write)?;
     for (rel, (_, mtime)) in &files {
+        if transient(rel) {
+            continue;
+        }
         let target = into.join(rel);
         if let Some(dir) = target.parent() {
             std::fs::create_dir_all(dir).map_err(write)?;
@@ -227,10 +219,72 @@ pub fn backup_app(
     Ok(Some(into.to_path_buf()))
 }
 
-/// What [`replace_app`] did: the step's answer, and where the app's folder from the device was kept.
+/// Every file of the folder `from`, as its path relative to `from`.
+fn local_tree(from: &Path) -> Result<Vec<(String, PathBuf)>> {
+    let read = |e: std::io::Error| setup(format!("The backup could not be read ({e})"));
+    let mut out = Vec::new();
+    let mut todo = vec![(String::new(), from.to_path_buf())];
+    while let Some((rel, dir)) = todo.pop() {
+        for entry in std::fs::read_dir(&dir).map_err(read)?.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let at = if rel.is_empty() {
+                name
+            } else {
+                format!("{rel}/{name}")
+            };
+            let path = entry.path();
+            if path.is_dir() {
+                todo.push((at, path));
+            } else if !transient(&at) {
+                out.push((at, path));
+            }
+        }
+    }
+    out.sort();
+    Ok(out)
+}
+
+/// Puts a folder [`backup_app`] kept back on the device, into `Android/data/<package>`: removing the app took that folder with
+/// it, and the Chinese edition expects the saves and packs where the official app had them. The folders are made again with the
+/// app's own modes, as `saves` does for the files it puts back.
+pub fn restore_app(adb: &Adb, transport: &str, package: &str, from: &Path) -> Result<()> {
+    let root = format!("/storage/emulated/0/Android/data/{package}");
+    let files = local_tree(from)?;
+    if files.is_empty() {
+        return Ok(());
+    }
+    let mut dirs: std::collections::BTreeSet<String> = [root.clone()].into_iter().collect();
+    for (rel, _) in &files {
+        let parts: Vec<&str> = rel.split('/').collect();
+        let mut at = root.clone();
+        for part in &parts[..parts.len() - 1] {
+            at = format!("{at}/{part}");
+            dirs.insert(at.clone());
+        }
+    }
+    let mut mkdir = crate::transfers::cmd(&["mkdir", "-p"]);
+    mkdir.extend(dirs.iter().cloned());
+    let mut chmod = crate::transfers::cmd(&["chmod", crate::saves::DIR_MODE]);
+    chmod.extend(dirs.iter().cloned());
+    crate::transfers::sh(adb, transport, &[mkdir, chmod])?;
+    let mut sync = adb.sync(transport, crate::SHELL, true)?;
+    for (rel, local) in &files {
+        sync.push(
+            local,
+            &format!("{root}/{rel}"),
+            crate::saves::FILE_MODE,
+            None,
+        )?;
+    }
+    Ok(())
+}
+
+/// What [`replace_app`] did: the step's answer, where the app's folder from the device was kept, and why it did not go back on
+/// the device when it did not.
 pub struct Replaced {
     pub step: AppStep,
     pub backup: Option<PathBuf>,
+    pub put_back_failed: Option<String>,
 }
 
 /// Step 2 for a device that has the official Peanuts Native: backs the app's folder up to `into`, removes the official app and
@@ -249,7 +303,17 @@ pub fn replace_app(
     say("Removing the official Peanuts Native");
     uninstall(adb, transport, pkg)?;
     let step = app_step(adb, transport, entry, apk, say)?;
-    Ok(Replaced { step, backup })
+    let put_back_failed = match &backup {
+        Some(into) => restore_app(adb, transport, pkg, into)
+            .err()
+            .map(|e| e.to_string()),
+        None => None,
+    };
+    Ok(Replaced {
+        step,
+        backup,
+        put_back_failed,
+    })
 }
 
 /// Fails with a game running while one runs and [`Error::AppBuilding`] while the app builds (build.running, a running job).

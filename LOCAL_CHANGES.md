@@ -49,14 +49,14 @@
 - 校验：APK 的 SHA-256 固定为本文件的 `CN_APK_SHA256`，下载后由 `get_apk()` 与 `app_step()` 各校验一次，再交给 adb 安装；因此中文版发布仓库里的 APK 被替换也装不进来。升级中文版只需更新 `CN_APK_VERSION` 与 `CN_APK_SHA256` 两个常量。
 - 提示：`setup::OTHER_KEY` 只说「签名不同，无法原地更新，什么都没改」，并提示用户自行卸载；`l10n/zh_CN.tsv` 有对应译文。
 - 允许从官方版切换到中文版（弹一次确认，用户同意后自动完成）：
-  - `crates/devices/src/setup.rs` 新增 `chinese()`（第四段 hotfix 号 > 0 即中文版）、`replace_needed()`（设备上是官方版且版本低于本构建器要装的版本）、`uninstall()`（`pm uninstall`）、`backup_app()`（把设备上 `Android/data/<包名>` 整个目录拉回 PC）、`replace_app()`（备份 → 卸载 → 安装，顺序固定，备份失败则什么都不删）。
-  - `crates/app/src/window.rs` 的卡片「更新 Peanuts Native」在下载与安装之前先问一次（`backend.setup.replace` + `tools/l10n/qml/ReplaceSheet.qml`）：同意后自动备份到数据目录 `before-the-chinese-edition/<设备序列号>`，再卸载官方版并安装中文版；不同意则什么都不做。设备上的版本比中文版更高时不动，只提示。
+  - `crates/devices/src/setup.rs` 新增 `uninstall()`（`pm uninstall`）、`backup_app()`（把设备上 `Android/data/<包名>` 拉回 PC，跳过 `files/ctl/`，那是应用每次启动都会重写的控制接口文件）、`restore_app()`（装好中文版后把备份放回设备，目录与权限按 `saves` 的做法重建）、`replace_app()`（备份 → 卸载 → 安装 → 放回，顺序固定，备份失败则什么都不删）。**不靠版本号猜是不是中文版**：上游同样发过热修版（如官方 `0.2.2.2`），第四段号分不出两边；真正判据只有签名，所以流程是「先照常更新，被 `INSTALL_FAILED_UPDATE_INCOMPATIBLE` 拒绝后才询问」。`prod.keys`、固件字体与应用设置存在应用内部（`getFilesDir()`），卸载会清掉且 adb 取不回来，确认框里已明说，装好需在应用里重选。
+  - `crates/app/src/window.rs` 的卡片「更新 Peanuts Native」：先照常更新，若系统以「签名不同」拒绝（`Error::another_key()`）则弹一次询问（`backend.setup.replace` + `tools/l10n/qml/ReplaceSheet.qml`）；同意后自动备份到数据目录 `before-the-chinese-edition/<设备序列号>`，卸载官方版、安装中文版，再把备份放回设备；不同意则什么都不做。设备上的版本比中文版更高时不会改动，只在游戏行提示。
   - 弹层文案、按钮、备份/卸载进度与完成提示的中文覆盖在 `l10n/zh_CN.tsv` / `l10n/zh_CN.patterns.tsv` 与 `l10n/patterns_test.tsv`。
   - 测试：`crates/devices/tests/setup.rs` 新增 `the_official_app_is_backed_up_removed_and_the_chinese_edition_put_in_its_place`、`a_newer_official_app_is_left_as_it_is`、`a_phone_without_the_app_has_nothing_to_replace`。
 - 版本判定：`crates/app/src/window.rs` 里设备卡「更新 Peanuts Native」与游戏行的版本比较改用 `devices::setup::CN_APK_VERSION`（中文版版本），不再用 `builder.peanuts`（来自 `release.json` / 上游 `VERSION` / 套件包，是官方版版本号），否则装上 0.2.3.1 后每行都会显示「请先更新构建器」。设备上版本更高的官方版只会提示，不会被动。
 - 保留：`apk_entry()` 及读取上游带签名 `release.json` 的逻辑（`UPSTREAM_REPO`、`LATEST`、`NO_APK`、`UNSIGNED`、`NOT_OURS`、`OTHER_RELEASE`）未删除，便于上游合并时核对；本分支不再走该路径。上游 `release.json` 里的 `peanuts_apk` 字段对本构建器不再起作用。
 - 测试：`crates/devices/tests/setup.rs` 的 `the_app_it_installs_is_the_chinese_edition` 取代了上游的三个 `fetch_entry` 用例（签名校验与「旧 release.json 回放」用例随路径一起停用）。
-- 设备要求：手机上若还装着官方 Peanuts Native，点卡片「更新 Peanuts Native」并在确认框里同意即可（自动备份 → 卸载 → 安装中文版）；安装套件的「设置设备」流程遇到官方版仍只会提示用户自行卸载。
+- 设备要求：手机上若还装着官方 Peanuts Native，点卡片「更新 Peanuts Native」（会被拒绝一次）并在确认框里同意即可（自动备份 → 卸载 → 安装中文版 → 把存档和包放回设备）；安装套件的「设置设备」流程遇到官方版仍只会提示用户自行卸载。
 
 ## 5. 上游已实现、本地已删除的补丁
 
