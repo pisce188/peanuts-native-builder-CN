@@ -19,6 +19,7 @@ Popup {
     Overlay.modal: Rectangle { color: "#8C000000" }
     background: Rectangle { radius: 24; color: Look.card; border.color: Look.cardStroke; border.width: 1 }
     enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Look.enter } }
+    onOpened: notNow.forceActiveFocus()
     onClosed: if (sheet.q.serial) backend.setup.replaceWith("")   // Escape: Not now
 
     property string shownFor: ""
