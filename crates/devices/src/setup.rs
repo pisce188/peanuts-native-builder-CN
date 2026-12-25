@@ -1103,10 +1103,8 @@ impl Updates {
                 self.words.remove(serial);
                 let name = hub.record(serial).map_or("device", |r| s(r, "name"));
                 (
-                    Some(format!(
-                        "Peanuts Native {} is on the {name}",
-                        base::shown(&got.version)
-                    )),
+                    // the version as it is: the Chinese edition's fourth number (its hotfix) is part of what went on
+                    Some(format!("Peanuts Native {} is on the {name}", got.version)),
                     got.done != "already",
                 )
             }

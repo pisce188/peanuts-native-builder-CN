@@ -1105,7 +1105,7 @@ fn backup_folder(serial: &str) -> std::path::PathBuf {
 /// means, and where the app's folder from the device is kept before it goes.
 fn replace_question(serial: &str, entry: &devices::setup::ApkEntry, name: &str) -> Value {
     let folder = backup_folder(serial);
-    let version = base::shown(&entry.version);
+    let version = entry.version.clone();
     serde_json::json!({
         "serial": serial,
         "name": name,
