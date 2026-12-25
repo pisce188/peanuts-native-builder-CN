@@ -102,3 +102,11 @@ A pack whose game is gone · 169 MB	游戏已不存在的包 · 169 MB
 A second pack the app does not use · 161 MB. Outside the folders the PC looks after	应用不使用的第二个包 · 161 MB。不在电脑查看的文件夹中
 Left by a copy that stopped · 7.6 GB. Move it to the PC	留下一份停止的副本 · 7.6 GB。移到电脑
 Peanuts Native was not updated. The Peanuts Native on the device was signed with another key, so it cannot be updated in place. Nothing was changed. The PC never uninstalls it: that would delete its saves and packs. The Chinese edition is signed with its own key: uninstall the app on the phone yourself, then try again.	Peanuts Native 未更新。设备上的 Peanuts Native 是用另一个密钥签名的，因此无法原地更新。一切都没有改变。PC 从不卸载它：那会删除它的存档和包。中文版使用它自己的密钥签名：请自行在手机上卸载该应用，然后再试一次。
+The device has the official Peanuts Native	设备上装的是官方版 Peanuts Native
+Back up and replace	备份并替换
+Backing up the app's saves and packs	正在备份该应用的存档和包
+Removing the official Peanuts Native	正在卸载官方版 Peanuts Native
+It is signed with another key, so it cannot be updated in place. Putting Peanuts Native 0.2.3.1 on the Pixel 8 back up the app's saves and packs to C:\\data\\before-the-chinese-edition\\pixel1, then removes the official app and installs the Chinese edition. A game may not run meanwhile.	它由另一个密钥签名，因此无法原地更新。改装 Peanuts Native 0.2.3.1 到 Pixel 8 上，会先把该应用的存档和包备份到 C:\\data\\before-the-chinese-edition\\pixel1，再卸载官方应用并安装中文版。过程中不能有游戏在运行。
+The app could not be removed. The device said: Failure [DELETE_FAILED_INTERNAL_ERROR]	无法卸载该应用。设备提示：Failure [DELETE_FAILED_INTERNAL_ERROR]
+Peanuts Native 0.2.3.1 is on the Pixel 8. The app's saves and packs from the device are backed up in C:\\data\\before-the-chinese-edition\\pixel1	Peanuts Native 0.2.3.1 已安装在 Pixel 8 上。该设备上该应用的存档和包已备份到 C:\\data\\before-the-chinese-edition\\pixel1
+Peanuts Native was not updated. The app could not be removed. The device said: Failure [DELETE_FAILED_INTERNAL_ERROR]	Peanuts Native 未更新。无法卸载该应用。设备提示：Failure [DELETE_FAILED_INTERNAL_ERROR]

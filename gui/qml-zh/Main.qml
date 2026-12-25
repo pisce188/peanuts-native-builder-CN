@@ -165,6 +165,9 @@ Window {
     // ---- Continue a game on another device: asked once a device settled, nothing is put without a yes ----
     ContinueSheet {}
 
+    // ---- The device has the official app: asked once before it is removed ----
+    ReplaceSheet {}
+
     // ---- Closing over a build ----
     Popup {
         id: leave

@@ -62,6 +62,11 @@ impl Error {
         }
     }
 
+    /// The device's Peanuts Native is signed with another key: only removing that app lets this builder's app in.
+    pub fn another_key(&self) -> bool {
+        matches!(self, Error::Setup(t) if t == crate::setup::OTHER_KEY)
+    }
+
     /// A game runs on the device: the work waits until it is closed.
     pub fn game_running(&self) -> bool {
         matches!(self, Error::Adb(adb::Error::GameRunning(_)))

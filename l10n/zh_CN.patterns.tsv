@@ -126,6 +126,9 @@
 ^Continue (.*?) where you left it on the (.*?) \((.*?)\)\?$	继续 $1 你在 $2 ($3) 上留下的位置吗？
 ^PeanutsBuilder-Linux-(.*?)-(.*?)\.AppImage$	PeanutsBuilder-Linux-$1-$2.AppImage
 ^(.*?) holds code \((.*?)\), which no kit may bring$	$1 保存代码 ($2)，套件不能带来该代码
+^It is signed with another key, so it cannot be updated in place\. Putting Peanuts Native (.*?) on the (.*?) back up the app's saves and packs to (.*?), then removes the official app and installs the Chinese edition\. A game may not run meanwhile\.$	它由另一个密钥签名，因此无法原地更新。改装 Peanuts Native $1 到 $2 上，会先把该应用的存档和包备份到 $3，再卸载官方应用并安装中文版。过程中不能有游戏在运行。
+^The app could not be removed\. The device said: (.*)$	无法卸载该应用。设备提示：$1
+^Peanuts Native (.*?) is on the (.*)\. The app's saves and packs from the device are backed up in (.*)$	Peanuts Native $1 已安装在 $2 上。该设备上该应用的存档和包已备份到 $3
 ^Peanuts Native was not updated\. (.*?)$	Peanuts Native 未更新。$1
 ^Peanuts Native (.*?) is on it already$	Peanuts Native $1 已经在上面了
 ^The backup could not be written \((.*?)\)$	无法写入备份 ($1)

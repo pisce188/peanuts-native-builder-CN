@@ -192,6 +192,9 @@ struct State {
     status_read: Option<std::time::Instant>,
     /// The cards' Update Peanuts Native.
     app_updates: devices::setup::Updates,
+    /// The question the update asks when the device has the official Peanuts Native, and where the backup goes: its words, or
+    /// None while there is nothing to ask (`backend.setup.replace`).
+    replace: Option<Value>,
     /// peanuts_apk of this builder's release.json, once read.
     apk: Option<devices::setup::ApkEntry>,
     after_kits: Option<AfterKits>,
@@ -559,6 +562,7 @@ pub fn window_ready(backend: Pin<&mut Backend>) {
             pumped: None,
             status_read: None,
             app_updates: Default::default(),
+            replace: None,
             apk: None,
             after_kits: None,
             downloads: Default::default(),
@@ -1028,6 +1032,33 @@ fn http_get(url: &str) -> devices::setup::Got {
     }
 }
 
+/// This builder's Peanuts Native, fetched once: what the card's Update and step 2 install.
+fn the_app(
+    entry: Option<devices::setup::ApkEntry>,
+    say: &mut dyn FnMut(&str),
+) -> devices::Result<devices::setup::ApkEntry> {
+    match entry {
+        Some(e) => Ok(e),
+        None => {
+            say("Looking for this builder's Peanuts Native");
+            devices::setup::fetch_entry(
+                &base::builder_version(&base::app_root()),
+                &http_get,
+                &base::signature::update_keys(),
+            )
+        }
+    }
+}
+
+/// The APK of `entry`: in the PC's setup folder, downloaded there when it is not.
+fn apk_file(entry: &devices::setup::ApkEntry) -> devices::Result<std::path::PathBuf> {
+    let folder = base::data_dir().join("setup");
+    let download = |url: &str, dest: &std::path::Path, sha: &str| {
+        base::update::download(url, dest, sha, &mut |_, _| true).map_err(|e| e.to_string())
+    };
+    devices::setup::get_apk(entry, &folder, &download)
+}
+
 /// Step 2 and the card's Update: this builder's Peanuts Native, fetched once and installed when the device's is older.
 fn app_step(
     adb: &Adb,
@@ -1038,27 +1069,52 @@ fn app_step(
     Option<devices::setup::ApkEntry>,
     devices::Result<devices::setup::AppStep>,
 ) {
-    let entry = match entry {
-        Some(e) => e,
-        None => {
-            say("Looking for this builder's Peanuts Native");
-            match devices::setup::fetch_entry(
-                &base::builder_version(&base::app_root()),
-                &http_get,
-                &base::signature::update_keys(),
-            ) {
-                Ok(e) => e,
-                Err(e) => return (None, Err(e)),
-            }
-        }
+    let entry = match the_app(entry, say) {
+        Ok(e) => e,
+        Err(e) => return (None, Err(e)),
     };
-    let folder = base::data_dir().join("setup");
-    let download = |url: &str, dest: &std::path::Path, sha: &str| {
-        base::update::download(url, dest, sha, &mut |_, _| true).map_err(|e| e.to_string())
-    };
-    let apk = |e: &devices::setup::ApkEntry| devices::setup::get_apk(e, &folder, &download);
-    let got = devices::setup::app_step(adb, transport, &entry, &apk, say);
+    let got = devices::setup::app_step(adb, transport, &entry, &apk_file, say);
     (Some(entry), got)
+}
+
+/// Where the app's folder from a device is kept when the official app has to go: a folder of its own, never one that is there.
+fn backup_folder(serial: &str) -> std::path::PathBuf {
+    let safe: String = serial
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                c
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    let base = base::data_dir().join("before-the-chinese-edition");
+    let mut folder = base.join(&safe);
+    let mut n = 2;
+    while folder.exists() {
+        folder = base.join(format!("{safe}-{n}"));
+        n += 1;
+    }
+    folder
+}
+
+/// The question the card's Update asks when the device's Peanuts Native is the official one (another key): what removing it
+/// means, and where the app's folder from the device is kept before it goes.
+fn replace_question(serial: &str, entry: &devices::setup::ApkEntry, name: &str) -> Value {
+    let folder = backup_folder(serial);
+    let version = base::shown(&entry.version);
+    serde_json::json!({
+        "serial": serial,
+        "name": name,
+        "version": version,
+        "title": "The device has the official Peanuts Native",
+        "detail": format!(
+            "It is signed with another key, so it cannot be updated in place. Putting Peanuts Native {} on the {} back up the app's saves and packs to {}, then removes the official app and installs the Chinese edition. A game may not run meanwhile.",
+            version, name, folder.display()
+        ),
+        "folder": folder.to_string_lossy(),
+    })
 }
 
 use devices::Adb;
@@ -1080,9 +1136,11 @@ fn show_setup() {
     }) else {
         return;
     };
+    let replace = with(|s| s.replace.clone()).unwrap_or(Value::Null);
     if let Some(mut st) = object!(setup) {
         st.as_mut().set_sheet(obj(sheet.unwrap_or(Value::Null)));
         st.as_mut().set_updating(obj(updating));
+        st.as_mut().set_replace(obj(replace));
         st.changed();
     }
 }
@@ -1303,31 +1361,142 @@ fn update_app(serial: String) {
     show_setup();
     let Some(qt) = qt() else { return };
     std::thread::spawn(move || {
-        let (entry, got) = app_step(&adb, &transport, entry, &mut |_| {});
+        let mut say = |_: &str| {};
+        // None: the device has the official app, so the question goes up first instead of the update
+        let (entry, got) = match the_app(entry, &mut say) {
+            Ok(entry) => match devices::setup::replace_needed(&adb, &transport, &entry) {
+                Ok(true) => (Some(entry), None),
+                Ok(false) => {
+                    let got =
+                        devices::setup::app_step(&adb, &transport, &entry, &apk_file, &mut say);
+                    (Some(entry), Some(got))
+                }
+                Err(e) => (Some(entry), Some(Err(e))),
+            },
+            Err(e) => (None, Some(Err(e))),
+        };
         let _ = qt.queue(move |_| {
             let Some((words, refresh)) = with(|s| {
-                if entry.is_some() {
-                    s.apk = entry;
+                if let Some(entry) = &entry {
+                    s.apk = Some(entry.clone());
                 }
+                let Some(got) = got else {
+                    // the device's Peanuts Native is the official one: ask before anything is downloaded or removed
+                    let name = s
+                        .devices
+                        .hub
+                        .record(&serial)
+                        .and_then(|r| r.get("name"))
+                        .and_then(Value::as_str)
+                        .unwrap_or("device")
+                        .to_string();
+                    s.app_updates.words.remove(&serial);
+                    s.replace = entry.as_ref().map(|e| replace_question(&serial, e, &name));
+                    return None;
+                };
                 s.app_updates.done(&s.devices.hub, &serial, got)
+            }) else {
+                show_setup();
+                return;
+            };
+            match words {
+                Some(words) => toast(&words),
+                None => update_app_later(serial.clone()),
+            }
+            if refresh {
+                refresh_apps(serial);
+            }
+            show_setup();
+        });
+    });
+}
+
+/// Tried again after a while: the update waits for a game or a build to be over.
+fn update_app_later(serial: String) {
+    let qt = self::qt();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs_f64(devices::tasks::RECHECK));
+        if let Some(qt) = qt {
+            let _ = qt.queue(move |_| update_app(serial));
+        }
+    });
+}
+
+/// The answer to the question about the official app; "" puts the question away. Yes backs the app's folder on the device up to
+/// this PC, removes the official app and installs the Chinese edition, in that order.
+fn replace_app(serial: String) {
+    if serial.is_empty() {
+        with(|s| s.replace = None);
+        show_setup();
+        return;
+    }
+    let Some((transport, adb, entry, folder)) = with(|s| {
+        let ask = s.replace.take()?;
+        let folder = std::path::PathBuf::from(
+            ask.get("folder")
+                .and_then(Value::as_str)
+                .unwrap_or_default(),
+        );
+        let entry = s.apk.clone()?;
+        s.app_updates
+            .words
+            .insert(serial.clone(), "Updating".into());
+        Some((
+            s.devices.hub.transport(&serial),
+            s.devices.adb.clone(),
+            entry,
+            folder,
+        ))
+    })
+    .flatten() else {
+        show_setup();
+        return;
+    };
+    show_setup();
+    if transport.is_empty() {
+        with(|s| {
+            s.app_updates.words.remove(&serial);
+        });
+        show_setup();
+        return;
+    }
+    let Some(qt) = qt() else { return };
+    std::thread::spawn(move || {
+        let said = qt.clone();
+        let at = serial.clone();
+        let mut say = move |words: &str| {
+            let words = words.to_string();
+            let at = at.clone();
+            let _ = said.queue(move |_| {
+                with(|s| {
+                    s.app_updates.words.insert(at.clone(), words);
+                });
+                show_setup();
+            });
+        };
+        let got =
+            devices::setup::replace_app(&adb, &transport, &entry, &folder, &apk_file, &mut say);
+        let _ = qt.queue(move |_| {
+            let Some((words, refresh)) = with(|s| match got {
+                Ok(done) => {
+                    let (words, refresh) =
+                        s.app_updates.done(&s.devices.hub, &serial, Ok(done.step));
+                    let words = match (words, done.backup) {
+                        (Some(words), Some(backup)) => Some(format!(
+                            "{words}. The app's saves and packs from the device are backed up in {}",
+                            backup.display()
+                        )),
+                        (words, _) => words,
+                    };
+                    (words, refresh)
+                }
+                Err(e) => s.app_updates.done(&s.devices.hub, &serial, Err(e)),
             }) else {
                 return;
             };
             match words {
                 Some(words) => toast(&words),
-                None => {
-                    // it waits: tried again after a while
-                    let again = serial.clone();
-                    let qt = self::qt();
-                    std::thread::spawn(move || {
-                        std::thread::sleep(std::time::Duration::from_secs_f64(
-                            devices::tasks::RECHECK,
-                        ));
-                        if let Some(qt) = qt {
-                            let _ = qt.queue(move |_| update_app(again));
-                        }
-                    });
-                }
+                None => update_app_later(serial.clone()),
             }
             if refresh {
                 refresh_apps(serial);
@@ -5044,6 +5213,7 @@ fn add_watched(path: &str) {
 pub struct SetupRust {
     pub(crate) sheet: QMap_QString_QVariant,
     pub(crate) updating: QMap_QString_QVariant,
+    pub(crate) replace: QMap_QString_QVariant,
 }
 
 impl Setup {
@@ -5140,6 +5310,11 @@ impl Setup {
     /// The card's Update Peanuts Native.
     pub fn update(self: Pin<&mut Self>, serial: QString) {
         update_app(serial.to_string());
+    }
+    /// The question about the official app: a serial backs the app's folder up, removes that app and installs the Chinese
+    /// edition; "" puts the question away and changes nothing.
+    pub fn replace_with(self: Pin<&mut Self>, serial: QString) {
+        replace_app(serial.to_string());
     }
 }
 

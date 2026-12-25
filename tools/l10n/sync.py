@@ -48,6 +48,8 @@ PATTERNS_TSV = L10N / "zh_CN.patterns.tsv"
 PATTERNS_TEST_TSV = L10N / "patterns_test.tsv"
 IGNORE_TXT = L10N / "ignore.txt"
 TR_QML = Path(__file__).resolve().parent / "qml" / "Tr.qml"
+# The question the update asks when the device has the official Peanuts Native: this fork's own sheet, so no upstream copy.
+REPLACE_QML = Path(__file__).resolve().parent / "qml" / "ReplaceSheet.qml"
 REPORT_DIR = L10N / "report"
 
 
@@ -104,6 +106,8 @@ MAIN_TOAST_NEW = "        function onToast(text) { noteText.text = Tr.t(text); n
 
 # The close-while-busy sheet: its two Texts are JS block bindings, which cannot be
 # wrapped in Tr.t as one expression, so each returned string is wrapped instead.
+MAIN_REPLACE_OLD = "    ContinueSheet {}\n"
+MAIN_REPLACE_NEW = "    ContinueSheet {}\n\n    // ---- The device has the official app: asked once before it is removed ----\n    ReplaceSheet {}\n"
 MAIN_LEAVE_OLD = '''            Words {
                 width: parent.width
                 style: "heading"
@@ -166,6 +170,7 @@ PATCHES: Dict[str, List[Tuple[str, str, str]]] = {
         (MAIN_INIT_OLD, MAIN_INIT_NEW, "initialize the language mode from prefs.lang"),
         (MAIN_TOAST_OLD, MAIN_TOAST_NEW, "translate toast text"),
         (MAIN_LEAVE_OLD, MAIN_LEAVE_NEW, "translate the leave-while-busy sheet"),
+        (MAIN_REPLACE_OLD, MAIN_REPLACE_NEW, "show the question about the official app"),
     ],
 }
 
@@ -265,6 +270,7 @@ def build(catalog: Catalog) -> BuildResult:
         files["qmldir"] = (existing.rstrip("\n") + "\n" + QMLEXTRA).encode("utf-8")
     files["Tr.qml"] = TR_QML.read_text(encoding="utf-8").encode("utf-8")
     files["ZhDict.qml"] = zh_dict_qml(catalog).encode("utf-8")
+    files["ReplaceSheet.qml"] = REPLACE_QML.read_text(encoding="utf-8").encode("utf-8")
 
     # A patched SettingsPage/Main analysis is the source of truth for keys.
     for analysis in analyses.values():

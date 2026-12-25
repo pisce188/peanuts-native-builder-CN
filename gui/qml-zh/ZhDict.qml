@@ -886,7 +886,11 @@ QtObject {
         "a newer version": "更新的版本",
         "packer": "打包器",
         "Move it to the PC": "移到电脑",
-        "Outside the folders the PC looks after": "不在电脑查看的文件夹中"
+        "Outside the folders the PC looks after": "不在电脑查看的文件夹中",
+        "The device has the official Peanuts Native": "设备上装的是官方版 Peanuts Native",
+        "Back up and replace": "备份并替换",
+        "Backing up the app's saves and packs": "正在备份该应用的存档和包",
+        "Removing the official Peanuts Native": "正在卸载官方版 Peanuts Native"
     })
     readonly property var patterns: [
         [new RegExp("^Version (.+), based on Peanuts Native (.+)$", "g"), "版本 $1，基于 Peanuts Native $2"],
@@ -1009,6 +1013,9 @@ QtObject {
         [new RegExp("^Continue (.*?) where you left it on the (.*?) \\((.*?)\\)\\?$", "g"), "继续 $1 你在 $2 ($3) 上留下的位置吗？"],
         [new RegExp("^PeanutsBuilder-Linux-(.*?)-(.*?)\\.AppImage$", "g"), "PeanutsBuilder-Linux-$1-$2.AppImage"],
         [new RegExp("^(.*?) holds code \\((.*?)\\), which no kit may bring$", "g"), "$1 保存代码 ($2)，套件不能带来该代码"],
+        [new RegExp("^It is signed with another key, so it cannot be updated in place\\. Putting Peanuts Native (.*?) on the (.*?) back up the app's saves and packs to (.*?), then removes the official app and installs the Chinese edition\\. A game may not run meanwhile\\.$", "g"), "它由另一个密钥签名，因此无法原地更新。改装 Peanuts Native $1 到 $2 上，会先把该应用的存档和包备份到 $3，再卸载官方应用并安装中文版。过程中不能有游戏在运行。"],
+        [new RegExp("^The app could not be removed\\. The device said: (.*)$", "g"), "无法卸载该应用。设备提示：$1"],
+        [new RegExp("^Peanuts Native (.*?) is on the (.*)\\. The app's saves and packs from the device are backed up in (.*)$", "g"), "Peanuts Native $1 已安装在 $2 上。该设备上该应用的存档和包已备份到 $3"],
         [new RegExp("^Peanuts Native was not updated\\. (.*?)$", "g"), "Peanuts Native 未更新。$1"],
         [new RegExp("^Peanuts Native (.*?) is on it already$", "g"), "Peanuts Native $1 已经在上面了"],
         [new RegExp("^The backup could not be written \\((.*?)\\)$", "g"), "无法写入备份 ($1)"],

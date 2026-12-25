@@ -47,10 +47,15 @@
 - 改动：`crates/devices/src/setup.rs` 新增 `CN_REPO`、`CN_APK_VERSION`、`CN_APK_SHA256` 与 `cn_entry()`；`fetch_entry()` 直接返回 `cn_entry()`，即 `pisce188/peanuts-native-CN` 的 `PeanutsNative-<CN_APK_VERSION>.apk`（`v<CN_APK_VERSION>` 发布）。
 - 原因：中文版用本仓库自己的密钥签名，与官方 `igawa6/peanuts-native` 的签名不同，无法与官方包互相覆盖；上游 `release.json`（由 davdxpx 的更新密钥签名）里写的 `peanuts_apk` 是官方包，安装到中文版设备上会被系统拒绝（`INSTALL_FAILED_UPDATE_INCOMPATIBLE`）。
 - 校验：APK 的 SHA-256 固定为本文件的 `CN_APK_SHA256`，下载后由 `get_apk()` 与 `app_step()` 各校验一次，再交给 adb 安装；因此中文版发布仓库里的 APK 被替换也装不进来。升级中文版只需更新 `CN_APK_VERSION` 与 `CN_APK_SHA256` 两个常量。
-- 提示：`setup::OTHER_KEY` 追加了一句「中文版用自己的密钥签名，请先在手机上卸载官方应用再试」，并在 `l10n/zh_CN.tsv` 补了对应译文。
+- 提示：`setup::OTHER_KEY` 只说「签名不同，无法原地更新，什么都没改」，并提示用户自行卸载；`l10n/zh_CN.tsv` 有对应译文。
+- 允许从官方版切换到中文版（弹一次确认，用户同意后自动完成）：
+  - `crates/devices/src/setup.rs` 新增 `chinese()`（第四段 hotfix 号 > 0 即中文版）、`replace_needed()`（设备上是官方版且版本低于本构建器要装的版本）、`uninstall()`（`pm uninstall`）、`backup_app()`（把设备上 `Android/data/<包名>` 整个目录拉回 PC）、`replace_app()`（备份 → 卸载 → 安装，顺序固定，备份失败则什么都不删）。
+  - `crates/app/src/window.rs` 的卡片「更新 Peanuts Native」在下载与安装之前先问一次（`backend.setup.replace` + `tools/l10n/qml/ReplaceSheet.qml`）：同意后自动备份到数据目录 `before-the-chinese-edition/<设备序列号>`，再卸载官方版并安装中文版；不同意则什么都不做。设备上的版本比中文版更高时不动，只提示。
+  - 弹层文案、按钮、备份/卸载进度与完成提示的中文覆盖在 `l10n/zh_CN.tsv` / `l10n/zh_CN.patterns.tsv` 与 `l10n/patterns_test.tsv`。
+  - 测试：`crates/devices/tests/setup.rs` 新增 `the_official_app_is_backed_up_removed_and_the_chinese_edition_put_in_its_place`、`a_newer_official_app_is_left_as_it_is`、`a_phone_without_the_app_has_nothing_to_replace`。
 - 保留：`apk_entry()` 及读取上游带签名 `release.json` 的逻辑（`UPSTREAM_REPO`、`LATEST`、`NO_APK`、`UNSIGNED`、`NOT_OURS`、`OTHER_RELEASE`）未删除，便于上游合并时核对；本分支不再走该路径。上游 `release.json` 里的 `peanuts_apk` 字段对本构建器不再起作用。
 - 测试：`crates/devices/tests/setup.rs` 的 `the_app_it_installs_is_the_chinese_edition` 取代了上游的三个 `fetch_entry` 用例（签名校验与「旧 release.json 回放」用例随路径一起停用）。
-- 设备要求：手机上若还装着官方 Peanuts Native，需先手动卸载（签名不同，卸载会清掉 `Android/data` 下的 packs/saves）。
+- 设备要求：手机上若还装着官方 Peanuts Native，点卡片「更新 Peanuts Native」并在确认框里同意即可（自动备份 → 卸载 → 安装中文版）；安装套件的「设置设备」流程遇到官方版仍只会提示用户自行卸载。
 
 ## 5. 上游已实现、本地已删除的补丁
 

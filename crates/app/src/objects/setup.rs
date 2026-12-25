@@ -32,6 +32,7 @@ pub mod qobject {
         #[qobject]
         #[qproperty(QMap_QString_QVariant, sheet)]
         #[qproperty(QMap_QString_QVariant, updating)]
+        #[qproperty(QMap_QString_QVariant, replace)]
         type Setup = super::SetupRust;
 
         #[qsignal]
@@ -50,6 +51,8 @@ pub mod qobject {
         fn next(self: Pin<&mut Setup>);
         #[qinvokable]
         fn update(self: Pin<&mut Setup>, serial: QString);
+        #[qinvokable]
+        fn replace_with(self: Pin<&mut Setup>, serial: QString);
     }
 }
 

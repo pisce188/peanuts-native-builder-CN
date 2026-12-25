@@ -64,6 +64,13 @@ impl Phone {
         fake::shell(move |serial, command| {
             let w = words::split(command.split(" | ").next().unwrap()).unwrap_or_default();
             let have = me.have.lock().unwrap().clone();
+            if w.len() == 3 && w[..2] == ["pm", "uninstall"] {
+                if w[2] == RELEASE && !have.is_empty() {
+                    *me.have.lock().unwrap() = String::new();
+                    return Reply::out("Success\n");
+                }
+                return Reply::out("Failure [DELETE_FAILED_INTERNAL_ERROR]\n");
+            }
             if w.len() >= 3 && w[..3] == ["pm", "list", "packages"] {
                 return Reply::out(if have.is_empty() {
                     String::new()
@@ -210,7 +217,7 @@ fn an_app_up_to_date_gets_nothing() {
 }
 
 #[test]
-fn an_app_signed_with_another_key_is_refused_and_never_uninstalled() {
+fn an_app_signed_with_another_key_is_refused_and_left_alone_by_the_step() {
     let c = Case::new("otherkey");
     c.cache_apk();
     let phone = Phone::new(&c.tmp.join("device"), "0.1.10", false);
@@ -221,7 +228,8 @@ fn an_app_signed_with_another_key_is_refused_and_never_uninstalled() {
     ));
     let e = c.app_step(&fake.adb(), b"").unwrap_err();
     assert_eq!(e, Error::Setup(setup::OTHER_KEY.into()));
-    assert!(e.text().contains("never uninstalls"));
+    assert!(e.another_key());
+    assert!(e.text().contains("Uninstall the app on the phone yourself"));
     assert_eq!(*phone.have.lock().unwrap(), "0.1.10");
     assert_eq!(fake.installs().len(), 1);
     assert!(
@@ -818,4 +826,83 @@ fn a_setup_carries_on_after_the_device_comes_back() {
     sheet.tasks_changed(&rows);
     assert_eq!(sheet.done, "The Pixel is ready");
     assert!(sheet.steps().iter().all(|s| s.state == "done"));
+}
+
+/// The Chinese edition's entry: the fork's four-number version, the APK the tests' cache holds.
+fn cn_apk() -> ApkEntry {
+    setup::apk_entry(&json!({"peanuts_apk": {"name": "PeanutsNative-0.2.3.1.apk", "tag": "v0.2.3.1", "sha256": sha(APK)}}))
+        .unwrap()
+}
+
+#[test]
+fn the_official_app_is_backed_up_removed_and_the_chinese_edition_put_in_its_place() {
+    let c = Case::new("replace");
+    c.cache_apk();
+    let phone = Phone::new(&c.tmp.join("device"), "0.2.2", false);
+    let fake = c.fake(&phone);
+    fake.set_install(phone.install("0.2.3.1", "Success\n"));
+    let app = format!("/storage/emulated/0/Android/data/{RELEASE}/files");
+    let saves = format!("{app}/saves");
+    let packs = format!("{app}/packs");
+    write(
+        &c.tmp
+            .join("device")
+            .join(saves.trim_start_matches('/'))
+            .join("slot1.sav"),
+        b"the save",
+    );
+    write(
+        &c.tmp
+            .join("device")
+            .join(packs.trim_start_matches('/'))
+            .join("pack.tsv"),
+        b"the pack",
+    );
+
+    // the fork's fourth number is what tells the Chinese edition from the official app
+    assert!(setup::chinese("0.2.3.1") && !setup::chinese("0.2.2") && !setup::chinese("0.2.3"));
+    let adb = fake.adb();
+    assert!(setup::replace_needed(&adb, PIXEL, &cn_apk()).unwrap());
+
+    let folder = c.data.join("before-the-chinese-edition").join(PIXEL);
+    let folder_for_apk = c.data.join("setup");
+    write(&folder_for_apk.join(cn_apk().name), APK);
+    let apk = move |e: &ApkEntry| {
+        setup::get_apk(e, &folder_for_apk, &|_, dest, _| Ok(dest.to_path_buf()))
+    };
+    let got = setup::replace_app(&adb, PIXEL, &cn_apk(), &folder, &apk, &mut |_| {}).unwrap();
+    assert_eq!(got.step.done, "installed");
+    assert_eq!(got.step.version, "0.2.3.1");
+    assert_eq!(got.backup.as_deref(), Some(folder.as_path()));
+    assert_eq!(
+        std::fs::read(folder.join("files/saves/slot1.sav")).unwrap(),
+        b"the save"
+    );
+    assert_eq!(
+        std::fs::read(folder.join("files/packs/pack.tsv")).unwrap(),
+        b"the pack"
+    );
+    assert_eq!(*phone.have.lock().unwrap(), "0.2.3.1");
+
+    // the Chinese edition is in place: nothing more to remove
+    assert!(!setup::replace_needed(&adb, PIXEL, &cn_apk()).unwrap());
+}
+
+#[test]
+fn a_newer_official_app_is_left_as_it_is() {
+    let c = Case::new("replace-newer");
+    c.cache_apk();
+    let phone = Phone::new(&c.tmp.join("device"), "0.2.4", false);
+    let fake = c.fake(&phone);
+    let adb = fake.adb();
+    assert!(!setup::replace_needed(&adb, PIXEL, &cn_apk()).unwrap());
+}
+
+#[test]
+fn a_phone_without_the_app_has_nothing_to_replace() {
+    let c = Case::new("replace-none");
+    let phone = Phone::new(&c.tmp.join("device"), "", false);
+    let fake = c.fake(&phone);
+    let adb = fake.adb();
+    assert!(!setup::replace_needed(&adb, PIXEL, &cn_apk()).unwrap());
 }

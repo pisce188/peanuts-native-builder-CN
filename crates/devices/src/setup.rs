@@ -4,7 +4,9 @@
 //!
 //! The work of steps 4 and 5 runs as tasks (kinds copy and saves), so it waits for a device that was unplugged. The download of the
 //! APK is the self-update's: this crate gets it through [`Get`] and [`Download`] and checks its SHA-256 itself, right before the
-//! install. Nothing here uninstalls the app.
+//! install. The one thing that removes an app is [`replace_app`]: when the device has the official Peanuts Native, signed with
+//! another key, the window asks first, the app's folder is backed up to the PC, and only then is the official app removed
+//! and the Chinese edition installed.
 
 use crate::devices::{self, Hub, app_state, choose_app, picture, version_of};
 use crate::tasks::{self, Line, Plan, PlanDevice};
@@ -39,8 +41,7 @@ static RE_SHA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[0-9a-f]{64}$").
 
 pub const NO_APK: &str = "This builder's release names no Peanuts Native app to install. Install it on the device yourself, then plug it in again.";
 pub const OTHER_KEY: &str = "The Peanuts Native on the device was signed with another key, so it cannot be updated in place. Nothing was \
-     changed. The PC never uninstalls it: that would delete its saves and packs. The Chinese edition is signed with its own key: \
-     uninstall the app on the phone yourself, then try again.";
+     changed. Uninstall the app on the phone yourself, then try again.";
 pub const OFFLINE: &str = "Could not reach GitHub. Check the internet connection, then try again.";
 pub const UNREADABLE: &str = "The newest release could not be read. Try again later.";
 pub const MISMATCH: &str = "The download did not match the release, so it was thrown away. Nothing was changed. Try again.";
@@ -164,6 +165,91 @@ pub fn refusal(answer: &str) -> String {
         return "The device has a newer Peanuts Native. Nothing was changed.".into();
     }
     format!("Peanuts Native was not installed. The device said: {answer}")
+}
+
+/// Whether `version` is this fork's Chinese edition: the fourth number, the hotfix, is never 0 there and always 0 upstream.
+pub fn chinese(version: &str) -> bool {
+    let v = version_of(version);
+    v.len() == 4 && v[3] > 0
+}
+
+/// Whether the device's Peanuts Native must be removed before this builder's app can go in: it is there, it is the official app
+/// (another key: [`chinese`]), and it is older than `entry`'s. A newer app is left as it is.
+pub fn replace_needed(adb: &Adb, transport: &str, entry: &ApkEntry) -> Result<bool> {
+    let pkg = control::RELEASE;
+    if !control::packages(adb, transport)?.iter().any(|p| p == pkg) {
+        return Ok(false);
+    }
+    let have = devices::app_version(adb, transport, pkg)?;
+    Ok(!have.is_empty() && !chinese(&have) && version_of(&have) < version_of(&entry.version))
+}
+
+/// Removes the app from the device. Only the way in for a device that has the official Peanuts Native: it takes the app's saves
+/// and packs with it, which is why the window asks first and [`backup_app`] runs before.
+pub fn uninstall(adb: &Adb, transport: &str, package: &str) -> Result<()> {
+    let r = adb.shell(
+        transport,
+        &format!("pm uninstall {}", words::quote(package)),
+        crate::SHELL,
+    )?;
+    if r.ok() && r.out.contains("Success") {
+        return Ok(());
+    }
+    Err(setup(format!(
+        "The app could not be removed. The device said: {}",
+        [r.out.trim(), r.err.trim()].join(" ").trim()
+    )))
+}
+
+/// Copies the app's own folder on the device (`Android/data/<package>`) to `into`: its saves, the packs it built, its records.
+/// None when the device has no such folder. Removing the app deletes that folder, so this runs before [`uninstall`].
+pub fn backup_app(
+    adb: &Adb,
+    transport: &str,
+    package: &str,
+    into: &Path,
+) -> Result<Option<PathBuf>> {
+    let root = format!("/storage/emulated/0/Android/data/{package}");
+    let mut sync = adb.sync(transport, crate::SHELL, true)?;
+    let Some(files) = crate::transfers::tree(&mut sync, &root)? else {
+        return Ok(None);
+    };
+    let write = |e: std::io::Error| setup(format!("The backup could not be written ({e})"));
+    std::fs::create_dir_all(into).map_err(write)?;
+    for (rel, (_, mtime)) in &files {
+        let target = into.join(rel);
+        if let Some(dir) = target.parent() {
+            std::fs::create_dir_all(dir).map_err(write)?;
+        }
+        sync.pull(&format!("{root}/{rel}"), &target, None)?;
+        crate::set_mtime(&target, *mtime as f64);
+    }
+    Ok(Some(into.to_path_buf()))
+}
+
+/// What [`replace_app`] did: the step's answer, and where the app's folder from the device was kept.
+pub struct Replaced {
+    pub step: AppStep,
+    pub backup: Option<PathBuf>,
+}
+
+/// Step 2 for a device that has the official Peanuts Native: backs the app's folder up to `into`, removes the official app and
+/// installs `entry`'s. In that order: nothing is removed before the backup is on the PC.
+pub fn replace_app(
+    adb: &Adb,
+    transport: &str,
+    entry: &ApkEntry,
+    into: &Path,
+    apk: &dyn Fn(&ApkEntry) -> Result<PathBuf>,
+    say: &mut dyn FnMut(&str),
+) -> Result<Replaced> {
+    let pkg = control::RELEASE;
+    say("Backing up the app's saves and packs");
+    let backup = backup_app(adb, transport, pkg, into)?;
+    say("Removing the official Peanuts Native");
+    uninstall(adb, transport, pkg)?;
+    let step = app_step(adb, transport, entry, apk, say)?;
+    Ok(Replaced { step, backup })
 }
 
 /// Fails with a game running while one runs and [`Error::AppBuilding`] while the app builds (build.running, a running job).
