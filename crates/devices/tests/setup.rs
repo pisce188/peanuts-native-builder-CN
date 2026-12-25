@@ -64,8 +64,11 @@ impl Phone {
         fake::shell(move |serial, command| {
             let w = words::split(command.split(" | ").next().unwrap()).unwrap_or_default();
             let have = me.have.lock().unwrap().clone();
-            if w.len() == 3 && w[..2] == ["pm", "uninstall"] {
-                if w[2] == RELEASE && !have.is_empty() {
+            // `pm uninstall -k` (the builder's: the app's data stays) and the plain one
+            if (w.len() == 3 && w[..2] == ["pm", "uninstall"])
+                || (w.len() == 4 && w[..3] == ["pm", "uninstall", "-k"])
+            {
+                if w[w.len() - 1] == RELEASE && !have.is_empty() {
                     *me.have.lock().unwrap() = String::new();
                     return Reply::out("Success\n");
                 }
@@ -878,6 +881,14 @@ fn the_official_app_is_backed_up_removed_and_the_chinese_edition_put_in_its_plac
     assert_eq!(got.step.done, "installed");
     assert_eq!(got.step.version, "0.2.3.1");
     assert_eq!(got.backup.as_deref(), Some(folder.as_path()));
+    // the official app goes with `pm uninstall -k`: its data (saves, packs, prod.keys, settings) stays on the device
+    assert!(
+        fake.requests()
+            .iter()
+            .any(|r| r == &format!("shell:pm uninstall -k {RELEASE}")),
+        "{:?}",
+        fake.requests()
+    );
     assert_eq!(
         std::fs::read(folder.join("files/saves/slot1.sav")).unwrap(),
         b"the save"
@@ -913,34 +924,53 @@ fn the_official_app_is_backed_up_removed_and_the_chinese_edition_put_in_its_plac
 }
 
 #[test]
-fn a_file_adb_may_not_read_stops_the_replace_before_anything_changes() {
-    // the user's phone: one file in the app's own folder opens as Permission denied, so the backup stops there and says which
+fn a_file_adb_may_not_read_stays_out_of_the_copy_and_the_replace_goes_on() {
+    // the user's phone: a file the app still holds opens as Permission denied (its temp folder: a shader cache being written).
+    // The app's own folder stays on the device through `pm uninstall -k`, so the copy on the PC goes without that file
     let c = Case::new("replace-unreadable");
     c.cache_apk();
     let phone = Phone::new(&c.tmp.join("device"), "0.2.2", false);
     let fake = c.fake(&phone);
+    fake.set_install(phone.install("0.2.3.1", "Success\n"));
     let app = format!("/storage/emulated/0/Android/data/{RELEASE}/files");
-    let locked = format!("{app}/packs/pack.tsv");
-    write(
-        &c.tmp.join("device").join(locked.trim_start_matches('/')),
-        b"the pack",
-    );
+    let save = format!("{app}/saves/slot1.sav");
+    let locked = format!("{app}/saves/locked.sav");
+    let temp = format!("{app}/temp/01001F5010DFA000/vk_pipelines-v4.8.bin.parts.inflight");
+    for (path, data) in [
+        (&save, &b"the save"[..]),
+        (&locked, &b"the locked save"[..]),
+        (&temp, &b"half-written"[..]),
+    ] {
+        write(
+            &c.tmp.join("device").join(path.trim_start_matches('/')),
+            data,
+        );
+    }
     fake.deny(&locked);
+    fake.deny(&temp);
     let folder = c.data.join("before-the-chinese-edition").join(PIXEL);
     let folder_for_apk = c.data.join("setup");
     write(&folder_for_apk.join(cn_apk().name), APK);
     let apk = move |e: &ApkEntry| {
         setup::get_apk(e, &folder_for_apk, &|_, dest, _| Ok(dest.to_path_buf()))
     };
-    let e =
-        setup::replace_app(&fake.adb(), PIXEL, &cn_apk(), &folder, &apk, &mut |_| {}).unwrap_err();
+    let got =
+        setup::replace_app(&fake.adb(), PIXEL, &cn_apk(), &folder, &apk, &mut |_| {}).unwrap();
+    assert_eq!(got.step.version, "0.2.3.1");
+    assert_eq!(got.put_back_failed, None);
     assert_eq!(
-        e.text(),
-        "The backup could not read files/packs/pack.tsv on the device (open failed: Permission denied)"
+        std::fs::read(folder.join("files/saves/slot1.sav")).unwrap(),
+        b"the save"
     );
-    // nothing changed: the official app is still there, nothing was installed
-    assert_eq!(*phone.have.lock().unwrap(), "0.2.2");
-    assert!(fake.installs().is_empty());
+    // the locked file and the app's own temp folder stay out of the copy
+    assert!(!folder.join("files/saves/locked.sav").exists());
+    assert!(!folder.join("files/temp").exists());
+    // on the device everything is still there: the removal kept the app's data
+    assert_eq!(*phone.have.lock().unwrap(), "0.2.3.1");
+    assert_eq!(
+        std::fs::read(c.tmp.join("device").join(locked.trim_start_matches('/'))).unwrap(),
+        b"the locked save"
+    );
 }
 
 #[test]

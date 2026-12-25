@@ -1112,7 +1112,7 @@ fn replace_question(serial: &str, entry: &devices::setup::ApkEntry, name: &str) 
         "version": version,
         "title": "The device has the official Peanuts Native",
         "detail": format!(
-            "It is signed with another key, so it cannot be updated in place. Putting Peanuts Native {} on the {} backs the app's own folder up to {}, removes the official app, installs the Chinese edition and puts that folder back. prod.keys, the firmware fonts and the app's settings live inside the app and go with it: pick them again after the install. A game may not run meanwhile.",
+            "It is signed with another key, so it cannot be updated in place. Putting Peanuts Native {} on the {} backs the app's own folder up to {}, removes the official app and installs the Chinese edition. The removal keeps the app's data: its saves, packs, prod.keys, firmware fonts and settings stay where they are, so nothing has to be picked again. A game may not run meanwhile.",
             version, name, folder.display()
         ),
         "folder": folder.to_string_lossy(),
@@ -1486,7 +1486,7 @@ fn replace_app(serial: String) {
                                 backup.display()
                             ),
                             None => format!(
-                                "{words}. The app's saves and packs are back where the app keeps them; a copy is in {}",
+                                "{words}. The app's saves, packs and settings are on the device; a copy of its folder is in {}",
                                 backup.display()
                             ),
                         }),

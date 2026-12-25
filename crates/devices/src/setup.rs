@@ -167,12 +167,13 @@ pub fn refusal(answer: &str) -> String {
     format!("Peanuts Native was not installed. The device said: {answer}")
 }
 
-/// Removes the app from the device. Only the way in for a device that has the official Peanuts Native: it takes the app's saves
-/// and packs with it, which is why the window asks first and [`backup_app`] runs before.
+/// Removes the app from the device but keeps its data (`pm uninstall -k`): the Chinese edition has the same package name, so it
+/// finds the saves, the packs, prod.keys and the settings of the official app where they were. Only the way in for a device that
+/// has the official Peanuts Native: two apps signed with different keys cannot replace one another.
 pub fn uninstall(adb: &Adb, transport: &str, package: &str) -> Result<()> {
     let r = adb.shell(
         transport,
-        &format!("pm uninstall {}", words::quote(package)),
+        &format!("pm uninstall -k {}", words::quote(package)),
         crate::SHELL,
     )?;
     if r.ok() && r.out.contains("Success") {
@@ -184,14 +185,17 @@ pub fn uninstall(adb: &Adb, transport: &str, package: &str) -> Result<()> {
     )))
 }
 
-/// The part of the app's folder the app writes again each start: the control interface's own files. Left out of the backup and
-/// of what goes back on the device, so an old status.json never outlives the app that wrote it.
+/// The part of the app's folder the app writes again each start: the control interface's own files, and its per-game temporary
+/// folder (`files/temp/<TITLE ID>`, the app's own GAME_TEMP: shader caches and half-written files). Left out of the backup and of
+/// what goes back on the device, so an old status.json never outlives the app that wrote it, and a file the app still holds (adb
+/// may not open it: Permission denied) never stops the replace.
 fn transient(rel: &str) -> bool {
-    rel.starts_with("files/ctl/")
+    rel.starts_with("files/ctl/") || rel.starts_with("files/temp/")
 }
 
 /// Copies the app's own folder on the device (`Android/data/<package>`) to `into`: its saves, the packs it built, its records.
-/// None when the device has no such folder. Removing the app deletes that folder, so this runs before [`uninstall`].
+/// None when the device has no such folder. The copy is a safety net: [`uninstall`] keeps the folder where it is, so this only
+/// has to go back when a device removes it anyway.
 pub fn backup_app(
     adb: &Adb,
     transport: &str,
@@ -213,17 +217,31 @@ pub fn backup_app(
         if let Some(dir) = target.parent() {
             std::fs::create_dir_all(dir).map_err(write)?;
         }
-        sync.pull(&format!("{root}/{rel}"), &target, None)
-            .map_err(|e| {
-                let _ = std::fs::remove_file(&target);
-                setup(format!(
+        if let Err(e) = sync.pull(&format!("{root}/{rel}"), &target, None) {
+            let _ = std::fs::remove_file(&target);
+            // adb may not open every file of the app's own folder (a permission the device keeps to the app): the folder stays
+            // on the device when the app is removed with `-k`, so the copy on the PC does without such a file rather than
+            // stopping the replace
+            if !e.text().contains("Permission denied") {
+                return Err(setup(format!(
                     "The backup could not read {rel} on the device ({})",
                     e.text()
-                ))
-            })?;
+                )));
+            }
+            continue;
+        }
         crate::set_mtime(&target, *mtime as f64);
     }
     Ok(Some(into.to_path_buf()))
+}
+
+/// Whether the device still has the app's own folder (`Android/data/<package>`).
+fn app_folder_there(adb: &Adb, transport: &str, package: &str) -> Result<bool> {
+    let root = format!("/storage/emulated/0/Android/data/{package}");
+    Ok(adb
+        .sync(transport, crate::SHELL, true)?
+        .stat(&root)?
+        .is_some())
 }
 
 /// Every file of the folder `from`, as its path relative to `from`.
@@ -251,9 +269,8 @@ fn local_tree(from: &Path) -> Result<Vec<(String, PathBuf)>> {
     Ok(out)
 }
 
-/// Puts a folder [`backup_app`] kept back on the device, into `Android/data/<package>`: removing the app took that folder with
-/// it, and the Chinese edition expects the saves and packs where the official app had them. The folders are made again with the
-/// app's own modes, as `saves` does for the files it puts back.
+/// Puts a folder [`backup_app`] kept back on the device, into `Android/data/<package>`: for a device whose `pm uninstall -k`
+/// took the folder with it. The folders are made again with the app's own modes, as `saves` does for the files it puts back.
 pub fn restore_app(adb: &Adb, transport: &str, package: &str, from: &Path) -> Result<()> {
     let root = format!("/storage/emulated/0/Android/data/{package}");
     let files = local_tree(from)?;
@@ -311,11 +328,14 @@ pub fn replace_app(
     say("Removing the official Peanuts Native");
     uninstall(adb, transport, pkg)?;
     let step = app_step(adb, transport, entry, apk, say)?;
+    // `pm uninstall -k` left the folder on the device: the copy goes back only when it is gone (a device that removes it anyway)
     let put_back_failed = match &backup {
-        Some(into) => restore_app(adb, transport, pkg, into)
-            .err()
-            .map(|e| e.to_string()),
-        None => None,
+        Some(into) if !app_folder_there(adb, transport, pkg)? => {
+            restore_app(adb, transport, pkg, into)
+                .err()
+                .map(|e| e.to_string())
+        }
+        _ => None,
     };
     Ok(Replaced {
         step,
