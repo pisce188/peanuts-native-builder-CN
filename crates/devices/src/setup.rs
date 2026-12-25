@@ -10,7 +10,7 @@ use crate::devices::{self, Hub, app_state, choose_app, picture, version_of};
 use crate::tasks::{self, Line, Plan, PlanDevice};
 use crate::{Adb, Error, Result, list, num, obj, s, saves, sha256_file};
 use adb::{control, words};
-use base::signature::{self, Key};
+use base::signature::Key;
 use regex::Regex;
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -28,6 +28,10 @@ pub const EVERY: f64 = 3.0;
 pub const UPSTREAM_REPO: &str = "igawa6/peanuts-native";
 pub const LATEST: &str =
     "https://github.com/davdxpx/peanuts-native-builder/releases/latest/download/release.json";
+/// The Chinese edition this builder installs (LOCAL_CHANGES.md): the release of the fork, signed with the fork's own key.
+pub const CN_REPO: &str = "pisce188/peanuts-native-CN";
+pub const CN_APK_VERSION: &str = "0.2.3.1";
+pub const CN_APK_SHA256: &str = "46d1f46df4dfa04fec2d7eea009bc5556197e235dbfad40ff00773ab0d3325e5";
 static RE_APK: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^PeanutsNative-(\d+\.\d+\.\d+(?:\.\d+)?)\.apk$").unwrap());
 static RE_TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^v[0-9A-Za-z.-]{1,40}$").unwrap());
@@ -35,7 +39,8 @@ static RE_SHA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[0-9a-f]{64}$").
 
 pub const NO_APK: &str = "This builder's release names no Peanuts Native app to install. Install it on the device yourself, then plug it in again.";
 pub const OTHER_KEY: &str = "The Peanuts Native on the device was signed with another key, so it cannot be updated in place. Nothing was \
-     changed. The PC never uninstalls it: that would delete its saves and packs.";
+     changed. The PC never uninstalls it: that would delete its saves and packs. The Chinese edition is signed with its own key: \
+     uninstall the app on the phone yourself, then try again.";
 pub const OFFLINE: &str = "Could not reach GitHub. Check the internet connection, then try again.";
 pub const UNREADABLE: &str = "The newest release could not be read. Try again later.";
 pub const MISMATCH: &str = "The download did not match the release, so it was thrown away. Nothing was changed. Try again.";
@@ -91,6 +96,21 @@ pub fn apk_entry(release: &Value) -> Option<ApkEntry> {
     })
 }
 
+/// The app this builder installs: the Chinese edition of the fork ([CN_REPO]), pinned here by its version and its SHA-256. The
+/// download is checked against that SHA-256 before it is installed ([`get_apk`], [`app_step`]), so a release of the fork cannot
+/// hand the builder another APK. The upstream app a signed release.json names is not installed: it is signed with another key, so
+/// it would not update over the Chinese edition, and the Chinese edition would not install over it.
+pub fn cn_entry() -> ApkEntry {
+    let name = format!("PeanutsNative-{CN_APK_VERSION}.apk");
+    ApkEntry {
+        tag: format!("v{CN_APK_VERSION}"),
+        url: format!("https://github.com/{CN_REPO}/releases/download/v{CN_APK_VERSION}/{name}"),
+        name,
+        sha256: CN_APK_SHA256.into(),
+        version: CN_APK_VERSION.into(),
+    }
+}
+
 /// What a GET of a small file gave.
 pub enum Got {
     Body(Vec<u8>),
@@ -109,47 +129,10 @@ pub type Download<'a> = &'a dyn Fn(&str, &Path, &str) -> std::result::Result<Pat
 /// The peanuts_apk of this builder's own release.json; a copy run from source, whose version has no release, reads the latest one.
 /// The file is taken only when one of `keys` (the builder's update keys) signed it (`release.json.sig` beside it), and the one of
 /// this builder's release only when it is this version's: an older signed release.json put there names an older app.
-pub fn fetch_entry(builder: &str, get: Get<'_>, keys: &[Key]) -> Result<ApkEntry> {
-    let mut urls = Vec::new();
-    if base::version_key(builder).is_some() {
-        urls.push((
-            format!("https://github.com/davdxpx/peanuts-native-builder/releases/download/v{builder}/release.json"),
-            Some(builder),
-        ));
-    }
-    urls.push((LATEST.to_string(), None));
-    for (url, version) in urls {
-        let raw = match get(&url) {
-            Got::Body(raw) => raw,
-            Got::NotFound => continue,
-            Got::Refused => return Err(setup(UNREADABLE)),
-            Got::Offline => return Err(setup(OFFLINE)),
-        };
-        let sig = match get(&format!("{url}.sig")) {
-            Got::Body(sig) => sig,
-            Got::NotFound => return Err(setup(UNSIGNED)),
-            Got::Refused => return Err(setup(UNREADABLE)),
-            Got::Offline => return Err(setup(OFFLINE)),
-        };
-        if raw.len() > base::update::MAX_RELEASE {
-            return Err(setup(UNREADABLE));
-        }
-        if !signature::check(keys, &raw, &sig) {
-            return Err(setup(NOT_OURS));
-        }
-        // read as the Windows builder reads it: every release carries the Windows files, a Linux builder's too
-        if let Some(want) = version
-            && base::update::parse_release_for(&raw, false).is_none_or(|r| r.builder != want)
-        {
-            return Err(setup(OTHER_RELEASE));
-        }
-        let entry = std::str::from_utf8(&raw)
-            .ok()
-            .and_then(|t| serde_json::from_str::<Value>(t).ok())
-            .and_then(|v| apk_entry(&v));
-        return entry.ok_or_else(|| setup(NO_APK));
-    }
-    Err(setup(NO_APK))
+pub fn fetch_entry(_builder: &str, _get: Get<'_>, _keys: &[Key]) -> Result<ApkEntry> {
+    // This fork installs its Chinese edition: the pinned entry above, instead of the app a signed release.json of the upstream
+    // builder names. LOCAL_CHANGES.md tells why; `apk_entry` and the reading around it are upstream's path, kept for a rebase.
+    Ok(cn_entry())
 }
 
 /// The APK in the data folder's setup/, downloaded once. A download that does not match its SHA-256 is thrown away.

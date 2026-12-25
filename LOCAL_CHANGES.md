@@ -42,6 +42,16 @@
 - 辅助分支 `issue-attachments` 存放提给上游 issue 的截图；它不是源码分支，不参与构建。
 - `.gitignore` 增加 `l10n/report/`（本地化报告输出）。
 
+## 5. 安装中文版 Peanuts Native（长期保留）
+
+- 改动：`crates/devices/src/setup.rs` 新增 `CN_REPO`、`CN_APK_VERSION`、`CN_APK_SHA256` 与 `cn_entry()`；`fetch_entry()` 直接返回 `cn_entry()`，即 `pisce188/peanuts-native-CN` 的 `PeanutsNative-<CN_APK_VERSION>.apk`（`v<CN_APK_VERSION>` 发布）。
+- 原因：中文版用本仓库自己的密钥签名，与官方 `igawa6/peanuts-native` 的签名不同，无法与官方包互相覆盖；上游 `release.json`（由 davdxpx 的更新密钥签名）里写的 `peanuts_apk` 是官方包，安装到中文版设备上会被系统拒绝（`INSTALL_FAILED_UPDATE_INCOMPATIBLE`）。
+- 校验：APK 的 SHA-256 固定为本文件的 `CN_APK_SHA256`，下载后由 `get_apk()` 与 `app_step()` 各校验一次，再交给 adb 安装；因此中文版发布仓库里的 APK 被替换也装不进来。升级中文版只需更新 `CN_APK_VERSION` 与 `CN_APK_SHA256` 两个常量。
+- 提示：`setup::OTHER_KEY` 追加了一句「中文版用自己的密钥签名，请先在手机上卸载官方应用再试」，并在 `l10n/zh_CN.tsv` 补了对应译文。
+- 保留：`apk_entry()` 及读取上游带签名 `release.json` 的逻辑（`UPSTREAM_REPO`、`LATEST`、`NO_APK`、`UNSIGNED`、`NOT_OURS`、`OTHER_RELEASE`）未删除，便于上游合并时核对；本分支不再走该路径。上游 `release.json` 里的 `peanuts_apk` 字段对本构建器不再起作用。
+- 测试：`crates/devices/tests/setup.rs` 的 `the_app_it_installs_is_the_chinese_edition` 取代了上游的三个 `fetch_entry` 用例（签名校验与「旧 release.json 回放」用例随路径一起停用）。
+- 设备要求：手机上若还装着官方 Peanuts Native，需先手动卸载（签名不同，卸载会清掉 `Android/data` 下的 packs/saves）。
+
 ## 5. 上游已实现、本地已删除的补丁
 
 以下本地补丁在合并上游 1.4.7 / 1.4.8 后不再需要，已从本分支删除（保留记录便于追溯）：
