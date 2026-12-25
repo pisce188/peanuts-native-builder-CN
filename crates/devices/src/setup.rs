@@ -213,7 +213,14 @@ pub fn backup_app(
         if let Some(dir) = target.parent() {
             std::fs::create_dir_all(dir).map_err(write)?;
         }
-        sync.pull(&format!("{root}/{rel}"), &target, None)?;
+        sync.pull(&format!("{root}/{rel}"), &target, None)
+            .map_err(|e| {
+                let _ = std::fs::remove_file(&target);
+                setup(format!(
+                    "The backup could not read {rel} on the device ({})",
+                    e.text()
+                ))
+            })?;
         crate::set_mtime(&target, *mtime as f64);
     }
     Ok(Some(into.to_path_buf()))
@@ -281,6 +288,7 @@ pub fn restore_app(adb: &Adb, transport: &str, package: &str, from: &Path) -> Re
 
 /// What [`replace_app`] did: the step's answer, where the app's folder from the device was kept, and why it did not go back on
 /// the device when it did not.
+#[derive(Debug)]
 pub struct Replaced {
     pub step: AppStep,
     pub backup: Option<PathBuf>,

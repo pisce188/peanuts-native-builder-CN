@@ -130,6 +130,7 @@
 ^The app could not be removed\. The device said: (.*)$	无法卸载该应用。设备提示：$1
 ^Peanuts Native (.*?) is on the (.*?)\. The app's saves and packs are back where the app keeps them; a copy is in (.*)$	Peanuts Native $1 已安装在 $2 上。该应用的存档和包已放回设备上应用读取的位置，电脑上也留了一份：$3
 ^The backup could not be read \((.*)\)$	无法读取备份 ($1)
+^The backup could not read (.*?) on the device \((.*)\)$	备份时无法从设备读取 $1 ($2)
 ^Peanuts Native (.*?) is on the (.*?)\. The app's saves and packs are backed up in (.*?), but they could not be put back on the device: (.*)$	Peanuts Native $1 已安装在 $2 上。该应用的存档和包已备份到 $3，但没能放回设备：$4
 ^Peanuts Native was not updated\. (.*?)$	Peanuts Native 未更新。$1
 ^Peanuts Native (.*?) is on it already$	Peanuts Native $1 已经在上面了

@@ -677,6 +677,7 @@ no signed manifest on this PC to check the kit file against	此电脑上没有�
 not recorded in the pack	未记录在包中
 one base	一个基础版本
 one writer	只能有一个写入者
+open failed: Permission denied	无法打开文件（没有权限）
 probe failed	探测失败
 prod.keys chosen	prod.keys 已选择
 prod.keys is missing	prod.keys 缺失

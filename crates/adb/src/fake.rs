@@ -610,6 +610,15 @@ fn sync(st: &Arc<State>, conn: &mut TcpStream) -> std::io::Result<()> {
                     0
                 };
                 let p = st.path(&arg);
+                if st.denied.lock().unwrap().contains(&arg) {
+                    // what adbd's file sync service says when it may not open the file
+                    let why = "open failed: Permission denied";
+                    let mut msg = b"FAIL".to_vec();
+                    msg.extend_from_slice(&(why.len() as u32).to_le_bytes());
+                    msg.extend_from_slice(why.as_bytes());
+                    conn.write_all(&msg)?;
+                    continue;
+                }
                 if !p.is_file() {
                     let why = format!("remote object '{arg}' does not exist");
                     let mut msg = b"FAIL".to_vec();

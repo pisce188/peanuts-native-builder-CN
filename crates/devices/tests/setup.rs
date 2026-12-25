@@ -913,6 +913,37 @@ fn the_official_app_is_backed_up_removed_and_the_chinese_edition_put_in_its_plac
 }
 
 #[test]
+fn a_file_adb_may_not_read_stops_the_replace_before_anything_changes() {
+    // the user's phone: one file in the app's own folder opens as Permission denied, so the backup stops there and says which
+    let c = Case::new("replace-unreadable");
+    c.cache_apk();
+    let phone = Phone::new(&c.tmp.join("device"), "0.2.2", false);
+    let fake = c.fake(&phone);
+    let app = format!("/storage/emulated/0/Android/data/{RELEASE}/files");
+    let locked = format!("{app}/packs/pack.tsv");
+    write(
+        &c.tmp.join("device").join(locked.trim_start_matches('/')),
+        b"the pack",
+    );
+    fake.deny(&locked);
+    let folder = c.data.join("before-the-chinese-edition").join(PIXEL);
+    let folder_for_apk = c.data.join("setup");
+    write(&folder_for_apk.join(cn_apk().name), APK);
+    let apk = move |e: &ApkEntry| {
+        setup::get_apk(e, &folder_for_apk, &|_, dest, _| Ok(dest.to_path_buf()))
+    };
+    let e =
+        setup::replace_app(&fake.adb(), PIXEL, &cn_apk(), &folder, &apk, &mut |_| {}).unwrap_err();
+    assert_eq!(
+        e.text(),
+        "The backup could not read files/packs/pack.tsv on the device (open failed: Permission denied)"
+    );
+    // nothing changed: the official app is still there, nothing was installed
+    assert_eq!(*phone.have.lock().unwrap(), "0.2.2");
+    assert!(fake.installs().is_empty());
+}
+
+#[test]
 fn the_official_app_with_a_hotfix_number_of_its_own_is_refused_like_any_other() {
     // upstream ships hotfix releases too (0.2.2.2): the fourth number never tells the two editions apart, only the key does
     let c = Case::new("replace-0222");
