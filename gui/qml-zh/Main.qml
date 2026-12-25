@@ -180,21 +180,21 @@ Window {
             Words {
                 width: parent.width
                 style: "heading"
-                text: Tr.t({
+                text: {
                     if (window.building || backend.upNext.isRunning)
-                        return (window.building ? "A build runs" : "Tasks run") + (window.waiting > 0 ? " and " + (window.waiting === 1 ? "1 task waits" : window.waiting + " tasks wait") : "") + ". Stop and close?"
-                    return backend.library.busy === "copy" ? "Copying to the phone. Stop and close?" : "Exporting files. Stop and close?"
-                })
+                        return Tr.t((window.building ? "A build runs" : "Tasks run") + (window.waiting > 0 ? " and " + (window.waiting === 1 ? "1 task waits" : window.waiting + " tasks wait") : "") + ". Stop and close?")
+                    return Tr.t(backend.library.busy === "copy" ? "Copying to the phone. Stop and close?" : "Exporting files. Stop and close?")
+                }
             }
             Words {
                 width: parent.width
                 style: "body"
                 color: Look.text2
-                text: Tr.t({
+                text: {
                     if (window.building || backend.upNext.isRunning)
-                        return "Finished parts are kept. The next build goes on from there." + (window.waiting > 0 ? " The tasks that wait are still on the list next time." : "")
-                    return backend.library.busy === "copy" ? "What is already on the device stays and the next copy goes on from there." : "The export may be incomplete if you close now."
-                })
+                        return Tr.t("Finished parts are kept. The next build goes on from there." + (window.waiting > 0 ? " The tasks that wait are still on the list next time." : ""))
+                    return Tr.t(backend.library.busy === "copy" ? "What is already on the device stays and the next copy goes on from there." : "The export may be incomplete if you close now.")
+                }
             }
             Row {
                 topPadding: 10

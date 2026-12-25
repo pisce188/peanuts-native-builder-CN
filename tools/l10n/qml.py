@@ -547,7 +547,11 @@ def analyze(text: str) -> Analysis:
             if prop in WRAP_RULES.get(type_name, set()):
                 expr = text[tokens[first].start : tokens[last].end]
                 keys = static_keys(expr)
-                edit = make_edit(type_name, prop, first, last, wrapped=True)
+                # A block binding (``text: { if (...) return "..." }``) holds JS
+                # statements, so it cannot be passed to Tr.t as one expression;
+                # such bindings are translated by an anchored patch instead.
+                block = expr.lstrip().startswith("{")
+                edit = make_edit(type_name, prop, first, last, wrapped=not block)
                 result.static_keys |= keys
                 if not keys and edit is not None:
                     result.dynamic.append(edit)
