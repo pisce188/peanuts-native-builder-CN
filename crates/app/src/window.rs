@@ -526,7 +526,9 @@ pub fn window_ready(backend: Pin<&mut Backend>) {
     // SAFETY: only the pointer is kept; see backend()
     let backend_ptr = unsafe { backend.get_unchecked_mut() as *mut Backend };
     let builder = engine(&keys_file(&settings.keys), &settings.output, &settings.jobs);
-    let version = builder.peanuts.clone();
+    // this fork installs the Chinese edition (LOCAL_CHANGES.md): the app that goes on a device is that one, not the upstream one
+    // release.json or the packer kit names, so the cards and the game rows judge the device's app against its version
+    let version = devices::setup::CN_APK_VERSION.to_string();
     let devices = crate::hub::Devices::new(&base::data_dir(), &version, &settings.on_connect);
     STATE.with(|s| {
         *s.borrow_mut() = Some(State {
@@ -2893,7 +2895,8 @@ fn context(s: &State) -> devices::inventory::Context {
     let b = &s.builder;
     let packer = b.packer.clone();
     devices::inventory::Context {
-        peanuts: b.peanuts.clone(),
+        // the app the PC puts on a device is the Chinese edition, whatever version the packer is recorded with
+        peanuts: devices::setup::CN_APK_VERSION.to_string(),
         packer: packer.profile_sha(),
         chain: devices::inventory::chain(&packer.repo),
         repo: packer.repo.clone(),
