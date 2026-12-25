@@ -42,3 +42,58 @@ Supported: 1.0.0. Add that update, or turn on Any update version under Advanced.
 The pack itself is finished. Check the cable and that USB debugging is allowed, then build again.	包本身已经构建完成。请检查数据线并确认已允许 USB 调试，然后重新构建。
 Fetching the packer	正在获取打包器
 1,234 of 5,678	1,234 / 5,678
+Kit 1.2.4	套件 1.2.4
+Kit 1.2.4 by someone	套件 1.2.4（by someone）
+Needs Turnip	需要 Turnip
+On this PC, waits for Peanuts Native 0.2.4	已在本机，等待 Peanuts Native 0.2.4
+Waits for a newer Peanuts Native	等待 更新的 Peanuts Native
+Tested on your GPU	已在你的 GPU 上测试
+Tested on Adreno 7xx	已在 Adreno 7xx 上测试
+Does not run on your GPU	在你的 GPU 上无法运行
+New, on this PC, 22 Dec 2026, 1 MB	新的，已在本机，22 Dec 2026，1 MB
+On this PC, used before, 1.2 MB	已在本机，之前用过，1.2 MB
+In use, signed by peanuts-kits, 22 Dec 2026	使用中，由 peanuts-kits 签名，22 Dec 2026
+3 tests	3 项测试
+Not tried yet: Adreno 6xx, PowerVR	尚未测试：Adreno 6xx, PowerVR
+New: A new game	新增：A new game
+app 0.2.3	应用 0.2.3
+2 kits have an update	2 个套件有更新
+peanuts-kits  ·  12 kits  ·  2026-12-22	peanuts-kits  ·  12 个套件  ·  2026-12-22
+Root key 1234  ·  Delegations 5	根密钥 1234  ·  委托 5
+Kits of Game, signed by peanuts-kits. Last looked 2026-12-22	Game 的套件，由 peanuts-kits 签名。最后查看于 2026-12-22
+Kit imported. Builds use it from now on	已导入套件。之后的构建将使用它
+1 of 2 kits imported. The log says why the others were not	已导入 1 / 2 个套件。日志说明了其余未导入的原因
+Downloading build kit 2 of 3	正在下载构建套件 2/3
+The kit of Moss Knight is on this PC	Moss Knight 的套件已在本机
+Builds of Moss Knight use this kit now	Moss Knight 的构建现在使用此套件
+Kit 1.3.0 waits for Peanuts Native 0.2.4	套件 1.3.0 等待 Peanuts Native 0.2.4
+The new list of kits was refused: no signature. The builder keeps the one it has.	新的套件列表被拒绝：no signature。构建器保留现有的列表。
+Moss Knight, 1.5 MB of 3.0 MB	Moss Knight，1.5 MB / 3.0 MB
+Frame rate over the session, lowest 18 fps	会话内的帧率，最低 18 fps
+The session card: 42 min in Moss Knight, 29.8 fps on average	会话卡片：42 分钟，在 Moss Knight，平均 29.8 fps
+Last session on the AYN Thor	最近一次会话：AYN Thor
+Today, 13:20  ·  42 min  ·  29.8 fps	今天 13:20  ·  42 分钟  ·  29.8 fps
+1 h 12 min	1 小时 12 分钟
+24 fps after 12 min	12 分钟后 24 fps
+30 fps limit	30 fps 限制
+A change of the kit did not go in: exit code 2. Look for an update of the kit, or go back to the one before on the Games page.	套件的变更没有生效：exit code 2。请查找套件的更新，或在游戏页面回到之前的版本。
+Test report: Moss Knight	测试报告：Moss Knight
+All tests (12)	全部测试（12）
+Game version 1.4.1, yours	游戏版本 1.4.1（你的）
+Game version 1.4.1: Tested on your GPU	游戏版本 1.4.1：已在你的 GPU 上测试
+Game version 1.4.1. Tested on your GPU	游戏版本 1.4.1。已在你的 GPU 上测试
+Kit 1.2.2, a pack and a save of its own	套件 1.2.2，以及它自己的 pack 和存档
+1.2 GB, signed by peanuts-kits	1.2 GB，由 peanuts-kits 签名
+Play update: 1.2.3	玩法更新：1.2.3
+The AYN Thor has a newer Peanuts Native. Update the builder first. Until then the PC builds nothing for it.	AYN Thor 上是更新的 Peanuts Native。请先更新构建器。在此之前电脑不会为它构建任何内容。
+3 days ago	3 天前
+The Pixel 8's own	Pixel 8 自己的
+Copying Moss Knight	正在复制 Moss Knight
+As of 22 Dec	截至 22 Dec
+AYN Thor The builder copies its files there.	AYN Thor。构建器会把它的文件复制到那里。
+Unpacking	解包中
+Downloading the packer	正在下载 打包器
+Not synced yet	尚未同步
+Picture saved	图片已保存
+Stopped copying to the phone.	已停止复制到手机。
+A game file has no ticket	游戏文件缺少 ticket
