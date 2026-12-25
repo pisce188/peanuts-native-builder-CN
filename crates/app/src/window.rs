@@ -1138,7 +1138,7 @@ fn show_setup() {
     }) else {
         return;
     };
-    let replace = with(|s| s.replace.clone()).unwrap_or(Value::Null);
+    let replace = with(|s| s.replace.clone()).flatten().unwrap_or(Value::Null);
     if let Some(mut st) = object!(setup) {
         st.as_mut().set_sheet(obj(sheet.unwrap_or(Value::Null)));
         st.as_mut().set_updating(obj(updating));
@@ -1396,8 +1396,9 @@ fn update_app(serial: String) {
                     s.replace = entry.as_ref().map(|e| replace_question(&serial, e, &name));
                     return None;
                 };
-                s.app_updates.done(&s.devices.hub, &serial, got)
-            }) else {
+                Some(s.app_updates.done(&s.devices.hub, &serial, got))
+            })
+            .flatten() else {
                 show_setup();
                 return;
             };
