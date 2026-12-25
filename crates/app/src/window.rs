@@ -3925,8 +3925,7 @@ impl Library {
                     Err(CopyError::Other(e)) => (
                         format!("[ERROR] {e}"),
                         format!("The pack was not copied. {e}"),
-                    )
-                    }
+                    ),
                 };
                 with(|s| s.builder.log.add(&line, ""));
                 if failed {
