@@ -216,15 +216,12 @@ AppPage {
                             anchors.verticalCenter: parent.verticalCenter
                             Words { anchors.centerIn: parent; style: "label"; font.weight: Font.ExtraBold; color: Look.accent; text: Tr.t(row.modelData.name.charAt(0).toUpperCase()); Accessible.ignored: true }
                         }
-                        Words {
+                        GameName {
                             x: 61
                             width: table.versionsX - 61 - 12
                             anchors.verticalCenter: parent.verticalCenter
                             style: "label"
-                            text: Tr.t(row.modelData.name)
-                            wrapMode: Text.NoWrap
-                            elide: Text.ElideRight
-                            Accessible.ignored: true
+                            name: row.modelData.name
                         }
                         Words {
                             x: table.versionsX

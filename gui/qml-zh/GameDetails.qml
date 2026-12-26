@@ -31,7 +31,7 @@ Column {
                 width: parent.width - art.width - 18
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
-                Words { width: parent.width; text: Tr.t(details.g.name || ""); style: "name"; Accessible.role: Accessible.Heading }
+                GameName { width: parent.width; name: details.g.name || ""; style: "name" }
                 Words { width: parent.width; text: Tr.t(details.g.app || ""); style: "small"; font.family: Look.mono; font.pixelSize: 12 }
                 Chip { visible: details.item === null && text !== ""; text: Tr.t(details.g.chip || ""); warn: details.g.state === "device" }
             }
