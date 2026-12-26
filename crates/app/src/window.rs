@@ -1101,6 +1101,20 @@ fn backup_folder(serial: &str) -> std::path::PathBuf {
     folder
 }
 
+/// Asks before the official app is backed up and removed: the card's Update Peanuts Native and the setup sheet's step 2 put up
+/// the same question. A yes backs the app's own folder up, removes the app and installs the Chinese edition.
+fn ask_replace(s: &mut State, serial: &str, entry: &devices::setup::ApkEntry) {
+    let name = s
+        .devices
+        .hub
+        .record(serial)
+        .and_then(|r| r.get("name"))
+        .and_then(Value::as_str)
+        .unwrap_or("device")
+        .to_string();
+    s.replace = Some(replace_question(serial, entry, &name));
+}
+
 /// The question the card's Update asks when the device's Peanuts Native is the official one (another key): what removing it
 /// means, and where the app's folder from the device is kept before it goes.
 fn replace_question(serial: &str, entry: &devices::setup::ApkEntry, name: &str) -> Value {
@@ -1188,13 +1202,23 @@ fn run_sheet_job(
             let _ = qt.queue(move |_| {
                 let refresh = with(|s| {
                     if entry.is_some() {
-                        s.apk = entry;
+                        s.apk = entry.clone();
                     }
                     if s.sheet_token != token {
                         return None;
                     }
-                    let sh = s.sheet.as_mut()?;
-                    Some((sh.app_done(&s.devices.hub, got), sh.serial.clone()))
+                    // the device has the official Peanuts Native (or what `pm uninstall -k` left of one): the sheet's step 2
+                    // asks the same question as the card does, and goes on to step 3 when the replace is done
+                    let ask = got.as_ref().is_err_and(|e| e.another_key());
+                    let (done, serial) = {
+                        let sh = s.sheet.as_mut()?;
+                        let serial = sh.serial.clone();
+                        (sh.app_done(&s.devices.hub, got), serial)
+                    };
+                    if ask && let Some(entry) = &entry {
+                        ask_replace(s, &serial, entry);
+                    }
+                    Some((done, serial))
                 })
                 .flatten();
                 if let Some((true, serial)) = refresh {
@@ -1379,16 +1403,10 @@ fn update_app(serial: String) {
                 }
                 if got.as_ref().is_err_and(|e| e.another_key()) {
                     // the device has the official Peanuts Native: ask before it is backed up and removed
-                    let name = s
-                        .devices
-                        .hub
-                        .record(&serial)
-                        .and_then(|r| r.get("name"))
-                        .and_then(Value::as_str)
-                        .unwrap_or("device")
-                        .to_string();
                     s.app_updates.words.remove(&serial);
-                    s.replace = entry.as_ref().map(|e| replace_question(&serial, e, &name));
+                    if let Some(entry) = &entry {
+                        ask_replace(s, &serial, entry);
+                    }
                     return None;
                 }
                 Some(s.app_updates.done(&s.devices.hub, &serial, got))
@@ -1477,6 +1495,13 @@ fn replace_app(serial: String) {
         let _ = qt.queue(move |_| {
             let Some((words, refresh)) = with(|s| match got {
                 Ok(done) => {
+                    // a wizard waiting at step 2 goes on to step 3
+                    if let Some(sh) = s.sheet.as_mut()
+                        && sh.serial == serial
+                    {
+                        sh.bad.clear();
+                        sh.app_done(&s.devices.hub, Ok(done.step.clone()));
+                    }
                     let (words, refresh) =
                         s.app_updates.done(&s.devices.hub, &serial, Ok(done.step));
                     let words = match (words, done.backup) {
@@ -1494,7 +1519,14 @@ fn replace_app(serial: String) {
                     };
                     (words, refresh)
                 }
-                Err(e) => s.app_updates.done(&s.devices.hub, &serial, Err(e)),
+                Err(e) => {
+                    if let Some(sh) = s.sheet.as_mut()
+                        && sh.serial == serial
+                    {
+                        sh.app_done(&s.devices.hub, Err(e.clone()));
+                    }
+                    s.app_updates.done(&s.devices.hub, &serial, Err(e))
+                }
             }) else {
                 return;
             };
@@ -1505,7 +1537,8 @@ fn replace_app(serial: String) {
             if refresh {
                 refresh_apps(serial);
             }
-            show_setup();
+            // a wizard at step 2 asked the same question: it carries on with step 3
+            setup_go();
         });
     });
 }
