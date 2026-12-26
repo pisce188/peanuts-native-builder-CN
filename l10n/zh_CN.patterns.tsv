@@ -107,7 +107,10 @@
 ^Plug the (.*?) in again\. The setup carries on from here$	再次插入 $1。设置从这里开始
 ^The backup holds (.*?), which is not a save of this game$	备份保存的是$1，它不是这个游戏的存档
 ^The copy on the device is not right \((.*?)\)\. Copy it again$	设备上的副本不正确 ($1)。再复制一次
-^The device has Peanuts Native (.*?), the PC builds for (.*?)$	该设备具有 Peanuts Native $1，电脑为 $2 构建
+^(.+)\. (Update Peanuts Native on the device|Update Peanuts Native on the device first|Update the builder on this PC|Build and copy|Build and copy the update|Copy the game)$	$1。$2
+^(.+)\. (Move it to the PC|Outside the folders the PC looks after)$	$1。$2
+^(.+)\. Kept before a save was put on it$	$1。写入存档前已保留
+^The device has Peanuts Native (.*?), the PC builds for (.*?)$	设备上装的是 Peanuts Native $1，电脑为 $2 构建
 ^More than (.*?) folders, so it is read every 10 minutes$	超过 $1 文件夹，因此每 10 分钟读取一次
 ^(.*?) of (.*?) removed\. The rest changed since it was read$	$1 的 $2 已删除。阅读后其余部分发生了变化
 ^The app's first start could not be followed\. (.*?)$	无法跟踪应用的首次启动。$1
@@ -123,6 +126,12 @@
 ^Continue (.*?) where you left it on the (.*?) \((.*?)\)\?$	继续 $1 你在 $2 ($3) 上留下的位置吗？
 ^PeanutsBuilder-Linux-(.*?)-(.*?)\.AppImage$	PeanutsBuilder-Linux-$1-$2.AppImage
 ^(.*?) holds code \((.*?)\), which no kit may bring$	$1 保存代码 ($2)，套件不能带来该代码
+^It is signed with another key, so it cannot be updated in place\. Putting Peanuts Native (.*?) on the (.*?) backs the app's own folder up to (.*?), removes the official app, installs the Chinese edition and puts that folder back\. prod\.keys, the firmware fonts and the app's settings live inside the app and go with it: pick them again after the install\. A game may not run meanwhile\.$	它由另一个密钥签名，因此无法原地更新。把 Peanuts Native $1 装到 $2 上，会先把该应用自己的目录备份到 $3，卸载官方应用、安装中文版后再把这个目录放回去。prod.keys、固件字体和应用设置保存在应用内部，会随卸载一起清掉，装好后需要在应用里重新选择。过程中不能有游戏在运行。
+^The app could not be removed\. The device said: (.*)$	无法卸载该应用。设备提示：$1
+^Peanuts Native (.*?) is on the (.*?)\. The app's saves and packs are back where the app keeps them; a copy is in (.*)$	Peanuts Native $1 已安装在 $2 上。该应用的存档和包已放回设备上应用读取的位置，电脑上也留了一份：$3
+^The backup could not be read \((.*)\)$	无法读取备份 ($1)
+^The backup could not read (.*?) on the device \((.*)\)$	备份时无法从设备读取 $1 ($2)
+^Peanuts Native (.*?) is on the (.*?)\. The app's saves and packs are backed up in (.*?), but they could not be put back on the device: (.*)$	Peanuts Native $1 已安装在 $2 上。该应用的存档和包已备份到 $3，但没能放回设备：$4
 ^Peanuts Native was not updated\. (.*?)$	Peanuts Native 未更新。$1
 ^Peanuts Native (.*?) is on it already$	Peanuts Native $1 已经在上面了
 ^The backup could not be written \((.*?)\)$	无法写入备份 ($1)
@@ -198,12 +207,16 @@
 ^(.*?) free afterwards$	$1 之后免费
 ^(.*?)The PC's copy is in (.*?)\.$	$1电脑的副本位于 $2 中。
 ^Could not bring (.*?): (.*?)$	无法带 $1: $2
+^On this PC, waits for (.*)$	已在本机，等待 $1
+^Kit (.*) waits for (.*)$	套件 $1 等待 $2
 ^Peanuts Native (.*?)$	Peanuts Native $1
 ^Peanuts Native (.*?)  ·  (.*?)$	Peanuts Native $1 · $2
 ^Peanuts Native(.*?) (.*?)$	Peanuts Native$1 $2
 ^The (.*?) is up to date$	$1 是最新的
 ^adb answered (.*?) to (.*?)\.$	adb 回答了 $1 到 $2。
 ^(.*?) is not the kit of (.*?)$	$1 不是 $2 的套件
+^(Update the app first|Needs a build|Building on the device|Update on the PC|A newer build is possible|Only the device can build it|Update the builder first|Copying|Ready) · (.+)$	$1 · $2
+^(.+?) · ([\d.]+ (?:KB|MB|GB)(?:\..*)?)$	$1 · $2
 ^(.*?) Peanuts Native (.*?)$	$1 Peanuts Native $2
 ^Clean up on the (.*?)$	清理 $1
 ^Last looked (.*?) at (.*?)$	最后一次查看 $1 于 $2
@@ -243,3 +256,110 @@
 ^Last seen (.*?)$	上次看到的时间：$1
 ^about (.*?) min$	约 $1 分钟
 ^(.*?) hours ago$	$1 小时前
+
+# 1.4.8 新增动态规则
+^A pack and a save of its own$	它自己的 pack 和存档
+^(.*), a pack and a save of its own$	$1，以及它自己的 pack 和存档
+^(.*), signed by peanuts-kits$	$1，由 peanuts-kits 签名
+^Game version (.*), yours$	游戏版本 $1（你的）
+^Game version (.*)\. (.*)$	游戏版本 $1。$2
+^Game version (.*): (.*)$	游戏版本 $1：$2
+^All tests \((\d+)\)$	全部测试（$1）
+^The session card: (.*) in (.*), (.*) fps on average$	会话卡片：$1，在 $2，平均 $3 fps
+^Last session on the (.*)$	最近一次会话：$1
+^Session on the (.*)$	会话：$1
+^Frame rate over the session, lowest (.*)$	会话内的帧率，最低 $1
+^Waits for (.*)$	等待 $1
+^Needs (.*)$	需要 $1
+^Kit (.*) by (.*)$	套件 $1（by $2）
+^Kit (.*)$	套件 $1
+^New: (.*)$	新增：$1
+^Game versions: (.*)$	游戏版本：$1
+^Fixed: (.*)$	修复：$1
+^Changed: (.*)$	变更：$1
+^Shaders: (.*)$	着色器：$1
+^No longer in it: (.*)$	已移除：$1
+^Known issue: (.*)$	已知问题：$1
+^the (.*)$	$1
+^Tested on your GPU$	已在你的 GPU 上测试
+^Tested on other GPUs$	已在其他 GPU 上测试
+^Tested on (.*)$	已在 $1 上测试
+^Tested with (.*)$	已用 $1 测试
+^Played on your GPU$	已在你的 GPU 上游玩
+^Played on (.*)$	已在 $1 上游玩
+^Played with (.*)$	已用 $1 游玩
+^Experimental on (.*)$	在 $1 上为实验性
+^Experimental with (.*)$	用 $1 为实验性
+^Untested on (.*)$	$1 上未测试
+^Untested with (.*)$	未用 $1 测试
+^Does not run on your GPU$	在你的 GPU 上无法运行
+^Does not run on (.*)$	在 $1 上无法运行
+^Does not run with (.*)$	用 $1 无法运行
+^(\d+) tests$	$1 项测试
+^Not tried yet: (.*)$	尚未测试：$1
+^app (.*)$	应用 $1
+^(\d+) kits have an update$	$1 个套件有更新
+^The new list of kits was refused: (.*)\. The builder keeps the one it has\.$	新的套件列表被拒绝：$1。构建器保留现有的列表。
+^The new list of kits could not be saved: (.*)$	无法保存新的套件列表：$1
+^(\d+) of (\d+) kits imported\. The log says why the others were not$	已导入 $1 / $2 个套件。日志说明了其余未导入的原因
+^(\d+) kits imported\. Builds use them from now on$	已导入 $1 个套件。之后的构建将使用它们
+^Kits of (.*), signed by peanuts-kits\. Last looked (.*)$	$1 的套件，由 peanuts-kits 签名。最后查看于 $2
+^peanuts-kits  ·  (\d+) kits  ·  (.*)$	peanuts-kits  ·  $1 个套件  ·  $2
+^peanuts-kits \((.*)\)$	peanuts-kits（$1）
+^Root key (.*)$	根密钥 $1
+^Delegations (.*)$	委托 $1
+^Revocations (.*)$	吊销 $1
+^Update (.*) available$	有更新 $1 可用
+^(.*)\. The builder keeps the packer it has\.$	$1。构建器保留现有的打包器。
+^(.*)\. Check the free space on the drive with the builder's data, then build again\.$	$1。请检查构建器数据所在驱动器的剩余空间，然后重新构建。
+^(.*)\. The builder takes it as soon as its packer is of that version\. Nothing was built\.$	$1。打包器达到该版本后构建器就会采用它。没有构建任何内容。
+^(.*)\. Nothing was built\.$	$1。没有构建任何内容。
+^A change of the kit did not go in: (.*)\. Look for an update of the kit, or go back to the one before on the Games page\.$	套件的变更没有生效：$1。请查找套件的更新，或在游戏页面回到之前的版本。
+^Not on the list, the game files are gone: (.*)$	不在列表中，游戏文件已不存在：$1
+^Test report: (.*)$	测试报告：$1
+^The (.*) was not fetched$	未获取 $1
+^The kit of (.*) was not fetched$	未获取 $1 的套件
+^(\d+) kits were not fetched$	有 $1 个套件未获取
+^Downloading the (.*)$	正在下载 $1
+^Downloading build kit (\d+) of (\d+)$	正在下载构建套件 $1/$2
+^The kit of (.*) is on this PC$	$1 的套件已在本机
+^Builds of (.*) use this kit now$	$1 的构建现在使用此套件
+^The kit of (.*) waits for its packer$	$1 的套件在等待对应的打包器
+^It could not be saved \((.*)\)\. Check the free space on the drive with the builder's data, then try again\.$	无法保存（$1）。请检查构建器数据所在驱动器的剩余空间后重试。
+^(.+)\. Nothing was changed\.$	$1。没有任何更改。
+^Your pack was built with kit (.*)$	你的包是用套件 $1 构建的
+^(\d+) fps limit$	$1 fps 限制
+^after (.*)$	在 $1 后
+^(\d+) fps in the first minute$	第一分钟内 $1 fps
+^(\d+) fps after (.*)$	$2后 $1 fps
+^(\d+) h (\d+) min$	$1 小时 $2 分钟
+^(\d+) h$	$1 小时
+^(\d+) min$	$1 分钟
+^Today, (.*)  ·  (.*)  ·  (.*) fps$	今天 $1  ·  $2  ·  $3 fps
+^Yesterday, (.*)  ·  (.*)  ·  (.*) fps$	昨天 $1  ·  $2  ·  $3 fps
+^(\d+) ([A-Za-z]+ \d{4}), (.*)  ·  (.*)  ·  (.*) fps$	$1 $2 $3  ·  $4  ·  $5 fps
+^(New, on this PC), (.*)$	$1，$2
+^(New), (.*)$	$1，$2
+^(Not on this PC), (.*)$	$1，$2
+^(Older), (.*)$	$1，$2
+^(On this PC, used before), (.*)$	$1，$2
+^(In use, signed by peanuts-kits), (.*)$	$1，$2
+^([\d.]+ (?:KB|MB|GB)) of ([\d.]+ (?:KB|MB|GB))$	$1 / $2
+^(.*), ([\d.]+ (?:KB|MB|GB)) of ([\d.]+ (?:KB|MB|GB))$	$1，$2 / $3
+^(.+?), (\d+ [A-Za-z]+ \d{4}), (.*)$	$1，$2，$3
+^(.+?), (\d+ [A-Za-z]+ \d{4})$	$1，$2
+^(.*?)  ·  (.*)$	$1  ·  $2
+^(\d+ [A-Za-z]+ \d{4}), (.*)$	$1，$2
+^(.*) The builder copies its files there\.$	$1。构建器会把它的文件复制到那里。
+^(Play update): (.*)$	$1：$2
+^(Info update): (.*)$	$1：$2
+^(Rebuild needed): (.*)$	$1：$2
+^The (.*) has a newer Peanuts Native\. Update the builder first\. Until then the PC builds nothing for it\.$	$1 上是更新的 Peanuts Native。请先更新构建器。在此之前电脑不会为它构建任何内容。
+^Copying (.+)$	正在复制 $1
+^(\d+) days ago$	$1 天前
+^(\d+) day ago$	$1 天前
+^As of (.*)$	截至 $1
+^(.*) free of (.*)$	$1 可用，共 $2
+^The (.*)'s own$	$1 自己的
+^Changed (.*)$	更改于 $1
+^Today (.*)$	今天 $1

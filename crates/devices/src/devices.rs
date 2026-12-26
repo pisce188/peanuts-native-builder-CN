@@ -340,9 +340,16 @@ pub fn follow(
 ) {
     while !stop() {
         if !adb.running() {
+            if stop() {
+                return;
+            }
             start();
         }
         if adb.track(|found| seen(found, false), &stop).is_err() {
+            if stop() {
+                return;
+            }
+            adb.server_gone();
             seen(Vec::new(), true); // the server went away, or its socket broke
         }
         for _ in 0..20 {
@@ -1042,8 +1049,11 @@ impl Hub {
 
     /// Records that a game runs on a device, or no longer does.
     pub fn set_game(&mut self, serial: &str, game: bool) {
-        self.extra.entry(serial.into()).or_default().game = game;
-        self.changed();
+        let was = &mut self.extra.entry(serial.into()).or_default().game;
+        if *was != game {
+            *was = game;
+            self.changed();
+        }
     }
 
     /// Words for the window's toast.

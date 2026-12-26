@@ -15,10 +15,9 @@ Column {
     signal exportWanted()
     signal removeWanted()
     signal againWanted()
+    signal kitWanted(string app)
 
     spacing: 12
-
-    onPackChanged: if (pack && backend.devices.state === "") backend.findDevices()
 
     Push { visible: details.back; text: "All packs"; kind: "soft"; pic: "library"; onClicked: details.backWanted() }
 
@@ -33,17 +32,18 @@ Column {
                 width: parent.width - art.width - 18
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
-                Words { width: parent.width; text: details.p.name || ""; style: "name"; Accessible.role: Accessible.Heading }
+                GameName { width: parent.width; name: details.p.name || ""; app: details.p.app || ""; style: "name" }
                 Words { width: parent.width; visible: text !== ""; text: details.p.version ? "Version " + details.p.version : ""; style: "small" }
-                Chip { text: details.p.state === "old" ? "Out of date" : details.gone ? "Missing" : "Ready"; warn: details.p.state !== "ready" }
+                Chip { text: details.p.state === "kit" ? "New kit" : details.p.state === "old" ? "Out of date" : details.gone ? "Missing" : "Ready"; warn: details.p.state !== "ready" }
             }
         }
         Notice {
             width: parent.width
-            visible: details.p.state === "old" || details.gone
+            visible: details.p.state === "old" || details.p.state === "kit" || details.gone
             bad: details.gone
             title: details.gone ? "The pack is gone" : details.p.why || ""
             advice: details.gone ? "It was moved or deleted outside the builder. Build it again, or remove it from the library."
+                 : details.p.state === "kit" ? "Build it again to use it. The game runs as it is."
                                  : "Build it again to bring it up to date."
         }
     }
@@ -52,9 +52,17 @@ Column {
         width: parent.width
         pad: 6
         Setting { live: false; pic: "build"; title: "Built with"; value: details.builtWith() }
+        Setting {
+            live: false
+            pic: "layers"
+            title: "Build kit"
+            value: details.p.kit ? "Kit " + details.p.kit : "Not known, it was built before builder 1.4.8"
+            visible: details.p.before !== true
+            trailing: Push { text: "Versions"; kind: "soft"; implicitHeight: 38; Accessible.name: "Versions of the build kit of " + (details.p.name || ""); onClicked: details.kitWanted(details.p.app) }
+        }
         Setting { live: false; pic: "update"; title: "Update and DLC"; value: details.updateWords() }
         Setting { live: false; pic: "play"; title: "Built"; value: (details.p.when || "Unknown") + (details.p.took ? ", it took " + details.p.took : "") }
-        Setting { live: false; pic: "storage"; title: "Size on disk"; value: details.gone ? "Nothing, the pack is gone" : details.p.size || "Working it out" }
+        Setting { live: false; pic: "storage"; title: "Size on disk"; value: details.sizeWords() }
         Setting { live: false; pic: "folder"; title: "Where it is"; value: (details.p.pack || "").replace(/\\/g, "\\​") }  // a long path breaks at its folders
         Setting {
             live: false
@@ -71,7 +79,6 @@ Column {
                     picked: backend.options.serial
                     onPick: key => backend.setOption("serial", key)
                 }
-                Push { text: "Look again"; kind: "quiet"; implicitHeight: 38; enabled: backend.devices.state !== "looking"; onClicked: backend.findDevices() }
             }
         }
     }
@@ -107,9 +114,32 @@ Column {
             counted: (backend.library.copying.total || 0) > 0
             fraction: counted ? backend.library.copying.done / backend.library.copying.total : 0
         }
-        Words { style: "small"; text: backend.library.copying.words || "" }
+        Row {
+            width: parent.width
+            spacing: 10
+            Words {
+                width: parent.width - stopCopyBtn.width - 10
+                anchors.verticalCenter: parent.verticalCenter
+                style: "small"
+                text: backend.library.copying.words || ""
+            }
+            Push {
+                id: stopCopyBtn
+                text: "Stop"
+                kind: "quiet"
+                implicitHeight: 32
+                onClicked: backend.library.stopCopy()
+            }
+        }
     }
 
+    function sizeWords() {
+        if (details.gone)
+            return p.gameSize ? "Pack is gone, " + p.gameSize + " game" : "Nothing, the pack is gone"
+        if (!p.size)
+            return "Working it out"
+        return p.gameSize ? p.size + " pack, " + p.gameSize + " game" : p.size + " pack"
+    }
     function builtWith() {
         if (p.before)
             return "Built before the library"

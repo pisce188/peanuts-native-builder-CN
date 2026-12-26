@@ -10,7 +10,7 @@ Update 1.2.0 found in the library's files: Game.nsp	找到更新 1.2.0（在游�
 Remove 1.2 GB from the AYN Thor?	要从 AYN Thor 移除 1.2 GB 吗？
 Remove and delete the pack (1.2 GB)	移除并删除此包 (1.2 GB)
 The pack folder (1.2 GB) is deleted from this PC. The game files it was built from stay.	包文件夹 (1.2 GB)将从此电脑删除。构建所用的游戏文件会保留。
-Saves of Super Mario Odyssey	Super Mario Odyssey 的存档
+Saves of Super Mario Odyssey	超级马力欧 奥德赛 的存档
 2 devices connected, 1 away	已连接 2 台设备，还有 1 台未连接
 2 devices connected	已连接 2 台设备
 1 device connected, 1 away	已连接 1 台设备，还有 1 台未连接
@@ -35,10 +35,82 @@ The report about Super Mario is ready	关于 Super Mario 的报告已生成
 2 of 197 games	2 / 197 个游戏
 Profiles as of abc123	配置版本：abc123
 Peanuts Native	Peanuts Native
-Super Mario Odyssey	Super Mario Odyssey
+Super Mario Odyssey	超级马力欧 奥德赛
 AYN Thor	AYN Thor
 有构建任务正在运行	有构建任务正在运行
 Supported: 1.0.0. Add that update, or turn on Any update version under Advanced.	支持版本：1.0.0。请添加该更新，或在「高级」中开启「任意更新版本」。
 The pack itself is finished. Check the cable and that USB debugging is allowed, then build again.	包本身已经构建完成。请检查数据线并确认已允许 USB 调试，然后重新构建。
 Fetching the packer	正在获取打包器
 1,234 of 5,678	1,234 / 5,678
+Kit 1.2.4	套件 1.2.4
+Kit 1.2.4 by someone	套件 1.2.4（by someone）
+Needs Turnip	需要 Turnip
+On this PC, waits for Peanuts Native 0.2.4	已在本机，等待 Peanuts Native 0.2.4
+Waits for a newer Peanuts Native	等待 更新的 Peanuts Native
+Tested on your GPU	已在你的 GPU 上测试
+Tested on Adreno 7xx	已在 Adreno 7xx 上测试
+Does not run on your GPU	在你的 GPU 上无法运行
+New, on this PC, 22 Dec 2026, 1 MB	新的，已在本机，22 Dec 2026，1 MB
+On this PC, used before, 1.2 MB	已在本机，之前用过，1.2 MB
+In use, signed by peanuts-kits, 22 Dec 2026	使用中，由 peanuts-kits 签名，22 Dec 2026
+3 tests	3 项测试
+Not tried yet: Adreno 6xx, PowerVR	尚未测试：Adreno 6xx, PowerVR
+New: A new game	新增：A new game
+app 0.2.3	应用 0.2.3
+2 kits have an update	2 个套件有更新
+peanuts-kits  ·  12 kits  ·  2026-12-22	peanuts-kits  ·  12 个套件  ·  2026-12-22
+Root key 1234  ·  Delegations 5	根密钥 1234  ·  委托 5
+Kits of Game, signed by peanuts-kits. Last looked 2026-12-22	Game 的套件，由 peanuts-kits 签名。最后查看于 2026-12-22
+Kit imported. Builds use it from now on	已导入套件。之后的构建将使用它
+1 of 2 kits imported. The log says why the others were not	已导入 1 / 2 个套件。日志说明了其余未导入的原因
+Downloading build kit 2 of 3	正在下载构建套件 2/3
+The kit of Moss Knight is on this PC	Moss Knight 的套件已在本机
+Builds of Moss Knight use this kit now	Moss Knight 的构建现在使用此套件
+Kit 1.3.0 waits for Peanuts Native 0.2.4	套件 1.3.0 等待 Peanuts Native 0.2.4
+The new list of kits was refused: no signature. The builder keeps the one it has.	新的套件列表被拒绝：no signature。构建器保留现有的列表。
+Moss Knight, 1.5 MB of 3.0 MB	Moss Knight，1.5 MB / 3.0 MB
+Frame rate over the session, lowest 18 fps	会话内的帧率，最低 18 fps
+The session card: 42 min in Moss Knight, 29.8 fps on average	会话卡片：42 分钟，在 Moss Knight，平均 29.8 fps
+Last session on the AYN Thor	最近一次会话：AYN Thor
+Today, 13:20  ·  42 min  ·  29.8 fps	今天 13:20  ·  42 分钟  ·  29.8 fps
+1 h 12 min	1 小时 12 分钟
+24 fps after 12 min	12 分钟后 24 fps
+30 fps limit	30 fps 限制
+A change of the kit did not go in: exit code 2. Look for an update of the kit, or go back to the one before on the Games page.	套件的变更没有生效：exit code 2。请查找套件的更新，或在游戏页面回到之前的版本。
+Test report: Moss Knight	测试报告：Moss Knight
+All tests (12)	全部测试（12）
+Game version 1.4.1, yours	游戏版本 1.4.1（你的）
+Game version 1.4.1: Tested on your GPU	游戏版本 1.4.1：已在你的 GPU 上测试
+Game version 1.4.1. Tested on your GPU	游戏版本 1.4.1。已在你的 GPU 上测试
+Kit 1.2.2, a pack and a save of its own	套件 1.2.2，以及它自己的 pack 和存档
+1.2 GB, signed by peanuts-kits	1.2 GB，由 peanuts-kits 签名
+Play update: 1.2.3	玩法更新：1.2.3
+The AYN Thor has a newer Peanuts Native. Update the builder first. Until then the PC builds nothing for it.	AYN Thor 上是更新的 Peanuts Native。请先更新构建器。在此之前电脑不会为它构建任何内容。
+3 days ago	3 天前
+The Pixel 8's own	Pixel 8 自己的
+Copying Moss Knight	正在复制 Moss Knight
+As of 22 Dec	截至 22 Dec
+AYN Thor The builder copies its files there.	AYN Thor。构建器会把它的文件复制到那里。
+Unpacking	解包中
+Downloading the packer	正在下载 打包器
+Not synced yet	尚未同步
+Picture saved	图片已保存
+Stopped copying to the phone.	已停止复制到手机。
+A game file has no ticket	游戏文件缺少 ticket
+Update the app first · The device has Peanuts Native 0.2.2, the PC builds for 0.2.3. Update Peanuts Native on the device	首先更新应用 · 设备上装的是 Peanuts Native 0.2.2，电脑为 0.2.3 构建。更新设备上的 Peanuts Native
+A pack whose game is gone · 169 MB	游戏已不存在的包 · 169 MB
+A second pack the app does not use · 161 MB. Outside the folders the PC looks after	应用不使用的第二个包 · 161 MB。不在电脑查看的文件夹中
+Left by a copy that stopped · 7.6 GB. Move it to the PC	留下一份停止的副本 · 7.6 GB。移到电脑
+Peanuts Native was not updated. The Peanuts Native on the device was signed with another key, so it cannot be updated in place. Nothing was changed. The PC never uninstalls it: that would delete its saves and packs. The Chinese edition is signed with its own key: uninstall the app on the phone yourself, then try again.	Peanuts Native 未更新。设备上的 Peanuts Native 是用另一个密钥签名的，因此无法原地更新。一切都没有改变。PC 从不卸载它：那会删除它的存档和包。中文版使用它自己的密钥签名：请自行在手机上卸载该应用，然后再试一次。
+The device has the official Peanuts Native	设备上装的是官方版 Peanuts Native
+Back up and replace	备份并替换
+Backing up the app's saves and packs	正在备份该应用的存档和包
+Removing the official Peanuts Native	正在卸载官方版 Peanuts Native
+It is signed with another key, so it cannot be updated in place. Putting Peanuts Native 0.2.3.1 on the Pixel 8 backs the app's own folder up to C:\\data\\before-the-chinese-edition\\pixel1, removes the official app, installs the Chinese edition and puts that folder back. prod.keys, the firmware fonts and the app's settings live inside the app and go with it: pick them again after the install. A game may not run meanwhile.	它由另一个密钥签名，因此无法原地更新。把 Peanuts Native 0.2.3.1 装到 Pixel 8 上，会先把该应用自己的目录备份到 C:\\data\\before-the-chinese-edition\\pixel1，卸载官方应用、安装中文版后再把这个目录放回去。prod.keys、固件字体和应用设置保存在应用内部，会随卸载一起清掉，装好后需要在应用里重新选择。过程中不能有游戏在运行。
+The app could not be removed. The device said: Failure [DELETE_FAILED_INTERNAL_ERROR]	无法卸载该应用。设备提示：Failure [DELETE_FAILED_INTERNAL_ERROR]
+Peanuts Native 0.2.3.1 is on the Pixel 8. The app's saves and packs are back where the app keeps them; a copy is in C:\\data\\before-the-chinese-edition\\pixel1	Peanuts Native 0.2.3.1 已安装在 Pixel 8 上。该应用的存档和包已放回设备上应用读取的位置，电脑上也留了一份：C:\\data\\before-the-chinese-edition\\pixel1
+Peanuts Native 0.2.3.1 is on the Pixel 8. The app's saves and packs are back where the app keeps them; a copy is in C:\\data\\before-the-chinese-edition\\pixel1	Peanuts Native 0.2.3.1 已安装在 Pixel 8 上。该应用的存档和包已放回设备上应用读取的位置，电脑上也留了一份：C:\\data\\before-the-chinese-edition\\pixel1
+Peanuts Native was not updated. The Peanuts Native on the device was signed with another key, so it cannot be updated in place. Nothing was changed. Uninstall the app on the phone yourself, then try again.	Peanuts Native 未更新。设备上的 Peanuts Native 是用另一个密钥签名的，因此无法原地更新。一切都没有改变。请自行在手机上卸载该应用，然后再试一次。
+Peanuts Native was not updated. The app could not be removed. The device said: Failure [DELETE_FAILED_INTERNAL_ERROR]	Peanuts Native 未更新。无法卸载该应用。设备提示：Failure [DELETE_FAILED_INTERNAL_ERROR]
+The backup could not be read (Permission denied)	无法读取备份 (没有权限)
+The backup could not read files/packs/pack.tsv on the device (open failed: Permission denied)	备份时无法从设备读取 files/packs/pack.tsv (无法打开文件（没有权限）)

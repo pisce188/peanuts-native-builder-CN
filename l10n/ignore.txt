@@ -13,3 +13,10 @@ Build kits (kit-*.zip)
 , as it comes.
 , then look again.
 1 more task waits
+Build kits (*.pnk)
+Pictures (*.png)
+, a
+A
+, yours
+All tests (
+GameNames.js

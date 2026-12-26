@@ -14,6 +14,10 @@ on:
         description: Make the release files even if build-linux fails (a Windows hotfix); the release then has no Linux files and Linux builders see no update
         type: boolean
         default: false
+      peanuts_tag:
+        description: The release tag of Peanuts Native to build for, such as a pre-release's (empty means its latest release)
+        type: string
+        default: ''
   schedule:
     - cron: '0 3 * * *'
 
@@ -36,6 +40,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      # the compiled dependencies are most of every run: kept between runs, failures included, since a red clippy run
+      # still leaves the crates it built behind for the next one
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
       - name: Rust stable, with rustfmt and clippy
         run: |
           rustup toolchain install stable --profile minimal --component rustfmt,clippy
@@ -78,19 +87,6 @@ jobs:
         with:
           name: rust-qml-pictures
           path: pictures
-      - name: The size of the builder with Qt
-        if: runner.os == 'Windows'
-        shell: bash
-        run: |
-          cargo build --release -p app
-          mkdir -p deploy
-          cp target/release/PeanutsBuilder.exe deploy/
-          "$QT_ROOT_DIR/bin/windeployqt.exe" --release --qmldir gui/qml --no-translations --no-system-d3d-compiler --no-opengl-sw deploy/PeanutsBuilder.exe > /dev/null
-          (cd deploy && 7z a -tzip -mx=9 ../deploy.zip . > /dev/null)
-          echo "program: $(du -h target/release/PeanutsBuilder.exe | cut -f1)"
-          echo "deployed folder: $(du -sh deploy | cut -f1)"
-          echo "zip: $(du -h deploy.zip | cut -f1)"
-
   check-upstream:
     runs-on: ubuntu-latest
     outputs:
@@ -113,9 +109,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           WANT_RELEASE: ${{ inputs.release }}
+          WANT_TAG: ${{ inputs.peanuts_tag }}
         run: |
           set -euo pipefail
-          APP_TAG=$(gh api repos/igawa6/peanuts-native/releases/latest --jq '.tag_name')
+          # a tag asked for must be a release's; else the latest release, which is never a pre-release
+          APP_TAG=$(gh api "repos/igawa6/peanuts-native/releases/${WANT_TAG:+tags/}${WANT_TAG:-latest}" --jq '.tag_name')
           APP_VER=$(echo "$APP_TAG" | sed -E 's/^v//; s/-.*//')
           # the packer and the importer come from that release: the app players have, and the one its build kits are signed for
           SHA=$(gh api "repos/igawa6/peanuts-native/commits/${APP_TAG}" --jq '.sha[:8]')
@@ -176,6 +174,11 @@ jobs:
       - name: Checkout builder repo
         uses: actions/checkout@v4
 
+      # the release build is cold every run without this: the same crates the rust job built, on the same runner
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
       - name: Checkout upstream peanuts-native at its latest release
         uses: actions/checkout@v4
         with:
@@ -200,17 +203,6 @@ jobs:
           set -euo pipefail
           IMPORT_SRC=upstream/dm/peanuts/import
           if [ -d upstream/engine/peanuts/import ]; then IMPORT_SRC=upstream/engine/peanuts/import; fi
-          # Chinese Windows paths: peanuts_build.py reads probe stdout as UTF-8, but MinGW's default
-          # ANSI output turns a Chinese path into GBK bytes.  Give the importer a UTF-8 active-code-page
-          # manifest so its argv, printf output and CRT file paths all use UTF-8.
-          cp tools/windows/nximport_cli_utf8.manifest "$IMPORT_SRC/nximport_cli_utf8.manifest"
-          printf '1 24 "%s"\n' "$(cygpath -m "$(cd "$IMPORT_SRC" && pwd)/nximport_cli_utf8.manifest")" > "$IMPORT_SRC/nximport_cli_utf8.rc"
-          cat >> "$IMPORT_SRC/CMakeLists.txt" <<'CMAKE'
-          if(WIN32)
-            enable_language(RC)
-            target_sources(nximport_cli PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/nximport_cli_utf8.rc)
-          endif()
-          CMAKE
           cmake -G "MinGW Makefiles" -S "$IMPORT_SRC" -B build-import -DZLIB_USE_STATIC_LIBS=ON -DZLIB_LIBRARY="$(cygpath -m /ucrt64/lib/libz.a)"
           cmake --build build-import --target nximport_cli -j"$(nproc)"
           # the builder reads game files with it, the packer gets it as --importer
@@ -224,20 +216,9 @@ jobs:
             exit 1
           fi
 
-      - name: Check the importer keeps non-ASCII paths as UTF-8
+      - name: nximport_cli.exe reads file names in UTF-8
         shell: pwsh
-        run: |
-          @'
-          import subprocess, sys
-          exe = r"build-import\nximport_cli.exe"
-          path = "E:/\u4e2d\u6587\u76ee\u5f55/\u4e0d\u5b58\u5728\u7684\u6e38\u620f.nup"
-          done = subprocess.run([exe, "verify", path], capture_output=True)
-          text = (done.stdout + done.stderr).decode("utf-8")
-          if "\u4e2d\u6587\u76ee\u5f55" not in text or "\u4e0d\u5b58\u5728\u7684\u6e38\u620f.nup" not in text:
-              sys.exit("non-ASCII path was not echoed as UTF-8: %r" % text)
-          # The CI console is cp1252 on windows-latest; keep the diagnostic ASCII.
-          print(text.strip().encode("ascii", "backslashreplace").decode("ascii"))
-          '@ | python -
+        run: python .github/scripts/utf8_manifest.py dist\PeanutsBuilder\tools\nximport_cli.exe dist\packer\tools\nximport_cli.exe
 
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
@@ -304,7 +285,7 @@ jobs:
           Invoke-WebRequest -Uri "https://github.com/mamba-org/micromamba-releases/releases/download/2.10.0-0/micromamba-win-64" -OutFile "micromamba.exe" -MaximumRetryCount 3 -RetryIntervalSec 5
           if ((Get-FileHash micromamba.exe -Algorithm SHA256).Hash.ToLower() -ne "f8b4284bd4eb1134122eaf93b3ea6c7be567e596de5829e1a6f478e34e41974a") { throw "micromamba.exe is not the pinned 2.10.0-0" }
           $envYml = if (Test-Path upstream\packer\environment.yml) { "upstream\packer\environment.yml" } else { "upstream\android\environment.yml" }
-          .\micromamba.exe create -y -p dist\packer\env -f $envYml
+          .\micromamba.exe create -y -p "$PWD\dist\packer\env" -f $envYml
 
       - name: Pre-compile _nxyaz0 and _nxaes Python C extensions
         shell: msys2 {0}
@@ -342,7 +323,9 @@ jobs:
           }
           # both layouts: VERSION and release\ since the restructure day of Peanuts Native 0.2.1, peanuts\ before it
           foreach ($f in @("dm\ios\tools\ios_metal.py", "VERSION", "release\games.tsv", "release\games.json", "release\release-titles.txt",
-                           "peanuts\VERSION", "peanuts\games.tsv", "peanuts\games.json", "peanuts\release-titles.txt")) {
+                           "peanuts\VERSION", "peanuts\games.tsv", "peanuts\games.json", "peanuts\release-titles.txt",
+                           # the epochs a kit with a baseline row is checked against
+                           "peanuts-docs\reference\env_switches.tsv", "peanuts-docs\reference\env_gates_retired.tsv")) {
             if (Test-Path "upstream\$f") {
               $dest = "dist\packer\upstream\$f"
               New-Item -ItemType Directory -Force (Split-Path $dest) | Out-Null
@@ -354,6 +337,10 @@ jobs:
             branch = "${{ needs.check-upstream.outputs.app_tag }}"
             sha = "${{ needs.check-upstream.outputs.upstream_sha }}"
           } | ConvertTo-Json | Set-Content -Encoding UTF8 dist\packer\upstream\.builder_upstream.json
+
+      - name: The packer's slow parts in C, and the shader check as a library
+        shell: msys2 {0}
+        run: bash .github/scripts/native_passes.sh dist/packer
 
       - name: Verify the packer environment and the importer
         shell: pwsh
@@ -570,6 +557,11 @@ jobs:
     steps:
       - name: Checkout builder repo
         uses: actions/checkout@v4
+
+      # the release build is cold every run without this, and this job is now the longest of the run
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
 
       - name: Checkout upstream peanuts-native at its latest release
         # the same release as build-windows: both packer kits come from the Peanuts Native release players have

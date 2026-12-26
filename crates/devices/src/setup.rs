@@ -4,13 +4,15 @@
 //!
 //! The work of steps 4 and 5 runs as tasks (kinds copy and saves), so it waits for a device that was unplugged. The download of the
 //! APK is the self-update's: this crate gets it through [`Get`] and [`Download`] and checks its SHA-256 itself, right before the
-//! install. Nothing here uninstalls the app.
+//! install. The one thing that removes an app is [`replace_app`]: when the device has the official Peanuts Native, signed with
+//! another key, the window asks first, the app's folder is backed up to the PC, and only then is the official app removed
+//! and the Chinese edition installed.
 
 use crate::devices::{self, Hub, app_state, choose_app, picture, version_of};
 use crate::tasks::{self, Line, Plan, PlanDevice};
 use crate::{Adb, Error, Result, list, num, obj, s, saves, sha256_file};
 use adb::{control, words};
-use base::signature::{self, Key};
+use base::signature::Key;
 use regex::Regex;
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -28,6 +30,10 @@ pub const EVERY: f64 = 3.0;
 pub const UPSTREAM_REPO: &str = "igawa6/peanuts-native";
 pub const LATEST: &str =
     "https://github.com/davdxpx/peanuts-native-builder/releases/latest/download/release.json";
+/// The Chinese edition this builder installs (LOCAL_CHANGES.md): the release of the fork, signed with the fork's own key.
+pub const CN_REPO: &str = "pisce188/peanuts-native-CN";
+pub const CN_APK_VERSION: &str = "0.2.3.1";
+pub const CN_APK_SHA256: &str = "c61656736f5990fe256cee28f72a1aacc299d434648decf6beb6cb655ad05493";
 static RE_APK: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^PeanutsNative-(\d+\.\d+\.\d+(?:\.\d+)?)\.apk$").unwrap());
 static RE_TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^v[0-9A-Za-z.-]{1,40}$").unwrap());
@@ -35,7 +41,7 @@ static RE_SHA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[0-9a-f]{64}$").
 
 pub const NO_APK: &str = "This builder's release names no Peanuts Native app to install. Install it on the device yourself, then plug it in again.";
 pub const OTHER_KEY: &str = "The Peanuts Native on the device was signed with another key, so it cannot be updated in place. Nothing was \
-     changed. The PC never uninstalls it: that would delete its saves and packs.";
+     changed. Uninstall the app on the phone yourself, then try again.";
 pub const OFFLINE: &str = "Could not reach GitHub. Check the internet connection, then try again.";
 pub const UNREADABLE: &str = "The newest release could not be read. Try again later.";
 pub const MISMATCH: &str = "The download did not match the release, so it was thrown away. Nothing was changed. Try again.";
@@ -91,6 +97,21 @@ pub fn apk_entry(release: &Value) -> Option<ApkEntry> {
     })
 }
 
+/// The app this builder installs: the Chinese edition of the fork ([CN_REPO]), pinned here by its version and its SHA-256. The
+/// download is checked against that SHA-256 before it is installed ([`get_apk`], [`app_step`]), so a release of the fork cannot
+/// hand the builder another APK. The upstream app a signed release.json names is not installed: it is signed with another key, so
+/// it would not update over the Chinese edition, and the Chinese edition would not install over it.
+pub fn cn_entry() -> ApkEntry {
+    let name = format!("PeanutsNative-{CN_APK_VERSION}.apk");
+    ApkEntry {
+        tag: format!("v{CN_APK_VERSION}"),
+        url: format!("https://github.com/{CN_REPO}/releases/download/v{CN_APK_VERSION}/{name}"),
+        name,
+        sha256: CN_APK_SHA256.into(),
+        version: CN_APK_VERSION.into(),
+    }
+}
+
 /// What a GET of a small file gave.
 pub enum Got {
     Body(Vec<u8>),
@@ -109,47 +130,10 @@ pub type Download<'a> = &'a dyn Fn(&str, &Path, &str) -> std::result::Result<Pat
 /// The peanuts_apk of this builder's own release.json; a copy run from source, whose version has no release, reads the latest one.
 /// The file is taken only when one of `keys` (the builder's update keys) signed it (`release.json.sig` beside it), and the one of
 /// this builder's release only when it is this version's: an older signed release.json put there names an older app.
-pub fn fetch_entry(builder: &str, get: Get<'_>, keys: &[Key]) -> Result<ApkEntry> {
-    let mut urls = Vec::new();
-    if base::version_key(builder).is_some() {
-        urls.push((
-            format!("https://github.com/davdxpx/peanuts-native-builder/releases/download/v{builder}/release.json"),
-            Some(builder),
-        ));
-    }
-    urls.push((LATEST.to_string(), None));
-    for (url, version) in urls {
-        let raw = match get(&url) {
-            Got::Body(raw) => raw,
-            Got::NotFound => continue,
-            Got::Refused => return Err(setup(UNREADABLE)),
-            Got::Offline => return Err(setup(OFFLINE)),
-        };
-        let sig = match get(&format!("{url}.sig")) {
-            Got::Body(sig) => sig,
-            Got::NotFound => return Err(setup(UNSIGNED)),
-            Got::Refused => return Err(setup(UNREADABLE)),
-            Got::Offline => return Err(setup(OFFLINE)),
-        };
-        if raw.len() > base::update::MAX_RELEASE {
-            return Err(setup(UNREADABLE));
-        }
-        if !signature::check(keys, &raw, &sig) {
-            return Err(setup(NOT_OURS));
-        }
-        // read as the Windows builder reads it: every release carries the Windows files, a Linux builder's too
-        if let Some(want) = version
-            && base::update::parse_release_for(&raw, false).is_none_or(|r| r.builder != want)
-        {
-            return Err(setup(OTHER_RELEASE));
-        }
-        let entry = std::str::from_utf8(&raw)
-            .ok()
-            .and_then(|t| serde_json::from_str::<Value>(t).ok())
-            .and_then(|v| apk_entry(&v));
-        return entry.ok_or_else(|| setup(NO_APK));
-    }
-    Err(setup(NO_APK))
+pub fn fetch_entry(_builder: &str, _get: Get<'_>, _keys: &[Key]) -> Result<ApkEntry> {
+    // This fork installs its Chinese edition: the pinned entry above, instead of the app a signed release.json of the upstream
+    // builder names. LOCAL_CHANGES.md tells why; `apk_entry` and the reading around it are upstream's path, kept for a rebase.
+    Ok(cn_entry())
 }
 
 /// The APK in the data folder's setup/, downloaded once. A download that does not match its SHA-256 is thrown away.
@@ -181,6 +165,184 @@ pub fn refusal(answer: &str) -> String {
         return "The device has a newer Peanuts Native. Nothing was changed.".into();
     }
     format!("Peanuts Native was not installed. The device said: {answer}")
+}
+
+/// Removes the app from the device. Only the way in for a device that has the official Peanuts Native: it takes the app's saves
+/// and packs with it, which is why the window asks first and [`backup_app`] runs before. `pm uninstall -k` is no way in: the
+/// package setting it keeps still holds the official app's signature, and the install of the Chinese edition is refused against
+/// it (`InstallPackageHelper`'s `verifySignatures`, `INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
+pub fn uninstall(adb: &Adb, transport: &str, package: &str) -> Result<()> {
+    let r = adb.shell(
+        transport,
+        &format!("pm uninstall {}", words::quote(package)),
+        crate::SHELL,
+    )?;
+    if r.ok() && r.out.contains("Success") {
+        return Ok(());
+    }
+    Err(setup(format!(
+        "The app could not be removed. The device said: {}",
+        [r.out.trim(), r.err.trim()].join(" ").trim()
+    )))
+}
+
+/// The part of the app's folder the app writes again each start: the control interface's own files, and its per-game temporary
+/// folder (`files/temp/<TITLE ID>`, the app's own GAME_TEMP: shader caches and half-written files). Left out of the backup and of
+/// what goes back on the device, so an old status.json never outlives the app that wrote it, and a file the app still holds (adb
+/// may not open it: Permission denied) never stops the replace.
+fn transient(rel: &str) -> bool {
+    rel.starts_with("files/ctl/") || rel.starts_with("files/temp/")
+}
+
+/// Copies the app's own folder on the device (`Android/data/<package>`) to `into`: its saves, the packs it built, its records.
+/// None when the device has no such folder. Removing the app deletes that folder, so this runs before [`uninstall`].
+pub fn backup_app(
+    adb: &Adb,
+    transport: &str,
+    package: &str,
+    into: &Path,
+) -> Result<Option<PathBuf>> {
+    let root = format!("/storage/emulated/0/Android/data/{package}");
+    let mut sync = adb.sync(transport, crate::SHELL, true)?;
+    let Some(files) = crate::transfers::tree(&mut sync, &root)? else {
+        return Ok(None);
+    };
+    let write = |e: std::io::Error| setup(format!("The backup could not be written ({e})"));
+    std::fs::create_dir_all(into).map_err(write)?;
+    for (rel, (_, mtime)) in &files {
+        if transient(rel) {
+            continue;
+        }
+        let target = into.join(rel);
+        if let Some(dir) = target.parent() {
+            std::fs::create_dir_all(dir).map_err(write)?;
+        }
+        if let Err(e) = sync.pull(&format!("{root}/{rel}"), &target, None) {
+            let _ = std::fs::remove_file(&target);
+            // adb may not open every file of the app's own folder (a permission the device keeps to the app): the folder stays
+            // on the device when the app is removed with `-k`, so the copy on the PC does without such a file rather than
+            // stopping the replace
+            if !e.text().contains("Permission denied") {
+                return Err(setup(format!(
+                    "The backup could not read {rel} on the device ({})",
+                    e.text()
+                )));
+            }
+            continue;
+        }
+        crate::set_mtime(&target, *mtime as f64);
+    }
+    Ok(Some(into.to_path_buf()))
+}
+
+/// Whether the device still has the app's own folder (`Android/data/<package>`).
+fn app_folder_there(adb: &Adb, transport: &str, package: &str) -> Result<bool> {
+    let root = format!("/storage/emulated/0/Android/data/{package}");
+    Ok(adb
+        .sync(transport, crate::SHELL, true)?
+        .stat(&root)?
+        .is_some())
+}
+
+/// Every file of the folder `from`, as its path relative to `from`.
+fn local_tree(from: &Path) -> Result<Vec<(String, PathBuf)>> {
+    let read = |e: std::io::Error| setup(format!("The backup could not be read ({e})"));
+    let mut out = Vec::new();
+    let mut todo = vec![(String::new(), from.to_path_buf())];
+    while let Some((rel, dir)) = todo.pop() {
+        for entry in std::fs::read_dir(&dir).map_err(read)?.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let at = if rel.is_empty() {
+                name
+            } else {
+                format!("{rel}/{name}")
+            };
+            let path = entry.path();
+            if path.is_dir() {
+                todo.push((at, path));
+            } else if !transient(&at) {
+                out.push((at, path));
+            }
+        }
+    }
+    out.sort();
+    Ok(out)
+}
+
+/// Puts a folder [`backup_app`] kept back on the device, into `Android/data/<package>`: removing the app took that folder with
+/// it, and the Chinese edition expects the saves and packs where the official app had them. The folders are made again with the
+/// app's own modes, as `saves` does for the files it puts back.
+pub fn restore_app(adb: &Adb, transport: &str, package: &str, from: &Path) -> Result<()> {
+    let root = format!("/storage/emulated/0/Android/data/{package}");
+    let files = local_tree(from)?;
+    if files.is_empty() {
+        return Ok(());
+    }
+    let mut dirs: std::collections::BTreeSet<String> = [root.clone()].into_iter().collect();
+    for (rel, _) in &files {
+        let parts: Vec<&str> = rel.split('/').collect();
+        let mut at = root.clone();
+        for part in &parts[..parts.len() - 1] {
+            at = format!("{at}/{part}");
+            dirs.insert(at.clone());
+        }
+    }
+    let mut mkdir = crate::transfers::cmd(&["mkdir", "-p"]);
+    mkdir.extend(dirs.iter().cloned());
+    let mut chmod = crate::transfers::cmd(&["chmod", crate::saves::DIR_MODE]);
+    chmod.extend(dirs.iter().cloned());
+    crate::transfers::sh(adb, transport, &[mkdir, chmod])?;
+    let mut sync = adb.sync(transport, crate::SHELL, true)?;
+    for (rel, local) in &files {
+        sync.push(
+            local,
+            &format!("{root}/{rel}"),
+            crate::saves::FILE_MODE,
+            None,
+        )?;
+    }
+    Ok(())
+}
+
+/// What [`replace_app`] did: the step's answer, where the app's folder from the device was kept, and why it did not go back on
+/// the device when it did not.
+#[derive(Debug)]
+pub struct Replaced {
+    pub step: AppStep,
+    pub backup: Option<PathBuf>,
+    pub put_back_failed: Option<String>,
+}
+
+/// Step 2 for a device that has the official Peanuts Native: backs the app's folder up to `into`, removes the official app and
+/// installs `entry`'s. In that order: nothing is removed before the backup is on the PC.
+pub fn replace_app(
+    adb: &Adb,
+    transport: &str,
+    entry: &ApkEntry,
+    into: &Path,
+    apk: &dyn Fn(&ApkEntry) -> Result<PathBuf>,
+    say: &mut dyn FnMut(&str),
+) -> Result<Replaced> {
+    let pkg = control::RELEASE;
+    say("Backing up the app's saves and packs");
+    let backup = backup_app(adb, transport, pkg, into)?;
+    say("Removing the official Peanuts Native");
+    uninstall(adb, transport, pkg)?;
+    let step = app_step(adb, transport, entry, apk, say)?;
+    // `pm uninstall -k` left the folder on the device: the copy goes back only when it is gone (a device that removes it anyway)
+    let put_back_failed = match &backup {
+        Some(into) if !app_folder_there(adb, transport, pkg)? => {
+            restore_app(adb, transport, pkg, into)
+                .err()
+                .map(|e| e.to_string())
+        }
+        _ => None,
+    };
+    Ok(Replaced {
+        step,
+        backup,
+        put_back_failed,
+    })
 }
 
 /// Fails with a game running while one runs and [`Error::AppBuilding`] while the app builds (build.running, a running job).
@@ -1026,10 +1188,7 @@ impl Updates {
             Err(e) => {
                 self.words.remove(serial);
                 (
-                    Some(format!(
-                        "Peanuts Native was not updated. {}",
-                        e.text().trim_end_matches('.')
-                    )),
+                    Some(format!("Peanuts Native was not updated. {}", e.text())),
                     false,
                 )
             }
@@ -1037,10 +1196,8 @@ impl Updates {
                 self.words.remove(serial);
                 let name = hub.record(serial).map_or("device", |r| s(r, "name"));
                 (
-                    Some(format!(
-                        "Peanuts Native {} is on the {name}",
-                        base::shown(&got.version)
-                    )),
+                    // the version as it is: the Chinese edition's fourth number (its hotfix) is part of what went on
+                    Some(format!("Peanuts Native {} is on the {name}", got.version)),
                     got.done != "already",
                 )
             }

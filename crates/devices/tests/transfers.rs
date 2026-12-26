@@ -207,13 +207,17 @@ fn scan_is_sent_after_the_copies() {
         order[0].contains("-e cmd status"),
         "where the app keeps things, asked before anything is sent"
     );
+    assert!(
+        order[1].contains("-e cmd nav"),
+        "the app is opened before files go out: {order:?}"
+    );
     assert!(order.last().unwrap().contains("-e cmd scan"));
     assert_eq!(
         order
             .iter()
             .filter(|r| r.starts_with("shell:am start"))
             .count(),
-        2
+        3
     );
 }
 
@@ -467,7 +471,7 @@ fn removing_only_what_was_confirmed() {
             Confirmed {
                 path: p.to_string(),
                 size: st.size,
-                mtime: st.mtime as u64,
+                mtime: st.mtime,
             }
         })
         .collect();
@@ -622,6 +626,69 @@ fn the_speed_words() {
         "31 MB/s · 1 s left"
     );
     assert_eq!(transfers::speed_words(&p(0.0, None)), "");
+}
+
+#[test]
+fn a_failed_check_removes_corrupt_tmp() {
+    let c = Case::new("corrupt-tmp");
+    let remote = format!("{ROOT}/Game [{TID}].nup");
+    let tmp = format!("{remote}.tmp");
+    // Corrupt the device's sha256sum answer for the single-file .nup.tmp so check() fails.
+    let base_shell = fake::files(&c.fake.state, Some(c.app.shell()));
+    let bad_tmp = tmp.clone();
+    c.fake.set_shell(fake::shell(move |serial, command| {
+        if command.starts_with("sha256sum ") && command.contains(&bad_tmp) {
+            return Reply::out(format!("{}  {bad_tmp}\n", "0".repeat(64)));
+        }
+        base_shell(serial, command)
+    }));
+    let err = c.copy(CopyOptions::default()).unwrap_err();
+    assert!(
+        err.text().contains("The copy on the device is not right"),
+        "{err}"
+    );
+    assert!(
+        !c.fake.path(&tmp).exists(),
+        "corrupt .tmp should be removed after verification failure"
+    );
+}
+
+#[test]
+fn a_second_copy_skips_rehash_when_device_ignores_mtime() {
+    let c = Case::new("ignore-mtime");
+    c.fake.set_ignore_mtime(true);
+    fake::set_mtime(&c.nup, 1_700_000_000);
+    c.copy(CopyOptions::default()).unwrap();
+    c.fake.clear_requests();
+    let got = c.copy(CopyOptions::default()).unwrap();
+    assert_eq!(got.files, 0);
+    assert!(
+        !c.fake
+            .requests()
+            .iter()
+            .any(|r| r.starts_with("shell:sha256sum")),
+        "should reuse recorded device mtime instead of re-hashing: {:?}",
+        c.fake.requests()
+    );
+}
+
+#[test]
+fn remove_matches_a_file_larger_than_4_gib() {
+    let c = Case::new("remove-big");
+    let big: u64 = 5_780_000_000;
+    let remote = format!("{ROOT}/Game [{TID}].nup");
+    let local = c.fake.path(&remote);
+    write(&local, b"placeholder");
+    fake::set_mtime(&local, 1_700_000_000);
+    c.fake.set_size(&remote, big);
+    let item = Confirmed {
+        path: remote.clone(),
+        size: big,
+        mtime: 1_700_000_000,
+    };
+    let gone = transfers::remove(&c.adb(), SERIAL, TEST, &[item], None).unwrap();
+    assert_eq!(gone, vec![remote]);
+    assert!(!local.exists());
 }
 
 #[test]

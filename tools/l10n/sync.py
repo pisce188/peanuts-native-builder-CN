@@ -48,6 +48,8 @@ PATTERNS_TSV = L10N / "zh_CN.patterns.tsv"
 PATTERNS_TEST_TSV = L10N / "patterns_test.tsv"
 IGNORE_TXT = L10N / "ignore.txt"
 TR_QML = Path(__file__).resolve().parent / "qml" / "Tr.qml"
+# The question the update asks when the device has the official Peanuts Native: this fork's own sheet, so no upstream copy.
+REPLACE_QML = Path(__file__).resolve().parent / "qml" / "ReplaceSheet.qml"
 REPORT_DIR = L10N / "report"
 
 
@@ -102,6 +104,52 @@ MAIN_INIT_NEW = """    Component.onCompleted: {
 MAIN_TOAST_OLD = "        function onToast(text) { noteText.text = text; note.opacity = 1; noteTimer.restart() }"
 MAIN_TOAST_NEW = "        function onToast(text) { noteText.text = Tr.t(text); note.opacity = 1; noteTimer.restart() }"
 
+# The close-while-busy sheet: its two Texts are JS block bindings, which cannot be
+# wrapped in Tr.t as one expression, so each returned string is wrapped instead.
+MAIN_REPLACE_OLD = "    ContinueSheet {}\n"
+MAIN_REPLACE_NEW = "    ContinueSheet {}\n\n    // ---- The device has the official app: asked once before it is removed ----\n    ReplaceSheet {}\n"
+MAIN_LEAVE_OLD = '''            Words {
+                width: parent.width
+                style: "heading"
+                text: {
+                    if (window.building || backend.upNext.isRunning)
+                        return (window.building ? "A build runs" : "Tasks run") + (window.waiting > 0 ? " and " + (window.waiting === 1 ? "1 task waits" : window.waiting + " tasks wait") : "") + ". Stop and close?"
+                    return backend.library.busy === "copy" ? "Copying to the phone. Stop and close?" : "Exporting files. Stop and close?"
+                }
+            }
+            Words {
+                width: parent.width
+                style: "body"
+                color: Look.text2
+                text: {
+                    if (window.building || backend.upNext.isRunning)
+                        return "Finished parts are kept. The next build goes on from there." + (window.waiting > 0 ? " The tasks that wait are still on the list next time." : "")
+                    return backend.library.busy === "copy" ? "What is already on the device stays and the next copy goes on from there." : "The export may be incomplete if you close now."
+                }
+            }
+'''
+
+MAIN_LEAVE_NEW = '''            Words {
+                width: parent.width
+                style: "heading"
+                text: {
+                    if (window.building || backend.upNext.isRunning)
+                        return Tr.t((window.building ? "A build runs" : "Tasks run") + (window.waiting > 0 ? " and " + (window.waiting === 1 ? "1 task waits" : window.waiting + " tasks wait") : "") + ". Stop and close?")
+                    return Tr.t(backend.library.busy === "copy" ? "Copying to the phone. Stop and close?" : "Exporting files. Stop and close?")
+                }
+            }
+            Words {
+                width: parent.width
+                style: "body"
+                color: Look.text2
+                text: {
+                    if (window.building || backend.upNext.isRunning)
+                        return Tr.t("Finished parts are kept. The next build goes on from there." + (window.waiting > 0 ? " The tasks that wait are still on the list next time." : ""))
+                    return Tr.t(backend.library.busy === "copy" ? "What is already on the device stays and the next copy goes on from there." : "The export may be incomplete if you close now.")
+                }
+            }
+'''
+
 BUILD_ADVANCED_OLD = (
     '        const on = [[o.anyVersion, "any update version"], [o.forceNup, "import again"], '
     '[o.noShaders, "skip shaders"], [o.dryRun, "dry run"]].filter(x => x[0]).map(x => x[1])'
@@ -121,6 +169,8 @@ PATCHES: Dict[str, List[Tuple[str, str, str]]] = {
     "Main.qml": [
         (MAIN_INIT_OLD, MAIN_INIT_NEW, "initialize the language mode from prefs.lang"),
         (MAIN_TOAST_OLD, MAIN_TOAST_NEW, "translate toast text"),
+        (MAIN_LEAVE_OLD, MAIN_LEAVE_NEW, "translate the leave-while-busy sheet"),
+        (MAIN_REPLACE_OLD, MAIN_REPLACE_NEW, "show the question about the official app"),
     ],
 }
 
@@ -220,6 +270,7 @@ def build(catalog: Catalog) -> BuildResult:
         files["qmldir"] = (existing.rstrip("\n") + "\n" + QMLEXTRA).encode("utf-8")
     files["Tr.qml"] = TR_QML.read_text(encoding="utf-8").encode("utf-8")
     files["ZhDict.qml"] = zh_dict_qml(catalog).encode("utf-8")
+    files["ReplaceSheet.qml"] = REPLACE_QML.read_text(encoding="utf-8").encode("utf-8")
 
     # A patched SettingsPage/Main analysis is the source of truth for keys.
     for analysis in analyses.values():

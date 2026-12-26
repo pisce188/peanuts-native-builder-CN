@@ -13,8 +13,6 @@ use adb::{Adb, words};
 use base::Task;
 use base::signature::Key;
 use common::*;
-use p256::ecdsa::{Signature, SigningKey, signature::Signer};
-use p256::pkcs8::{EncodePublicKey, LineEnding};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -66,6 +64,16 @@ impl Phone {
         fake::shell(move |serial, command| {
             let w = words::split(command.split(" | ").next().unwrap()).unwrap_or_default();
             let have = me.have.lock().unwrap().clone();
+            // `pm uninstall -k` (the builder's: the app's data stays) and the plain one
+            if (w.len() == 3 && w[..2] == ["pm", "uninstall"])
+                || (w.len() == 4 && w[..3] == ["pm", "uninstall", "-k"])
+            {
+                if w[w.len() - 1] == RELEASE && !have.is_empty() {
+                    *me.have.lock().unwrap() = String::new();
+                    return Reply::out("Success\n");
+                }
+                return Reply::out("Failure [DELETE_FAILED_INTERNAL_ERROR]\n");
+            }
             if w.len() >= 3 && w[..3] == ["pm", "list", "packages"] {
                 return Reply::out(if have.is_empty() {
                     String::new()
@@ -212,7 +220,7 @@ fn an_app_up_to_date_gets_nothing() {
 }
 
 #[test]
-fn an_app_signed_with_another_key_is_refused_and_never_uninstalled() {
+fn an_app_signed_with_another_key_is_refused_and_left_alone_by_the_step() {
     let c = Case::new("otherkey");
     c.cache_apk();
     let phone = Phone::new(&c.tmp.join("device"), "0.1.10", false);
@@ -223,7 +231,8 @@ fn an_app_signed_with_another_key_is_refused_and_never_uninstalled() {
     ));
     let e = c.app_step(&fake.adb(), b"").unwrap_err();
     assert_eq!(e, Error::Setup(setup::OTHER_KEY.into()));
-    assert!(e.text().contains("never uninstalls"));
+    assert!(e.another_key());
+    assert!(e.text().contains("Uninstall the app on the phone yourself"));
     assert_eq!(*phone.have.lock().unwrap(), "0.1.10");
     assert_eq!(fake.installs().len(), 1);
     assert!(
@@ -351,162 +360,43 @@ fn the_release_entry() {
     assert!(setup::apk_entry(&json!({"builder": "1.2.0"})).is_none());
 }
 
-/// Test keys: the builder's update keys (current, next) and one it does not carry.
-fn signer(n: u8) -> SigningKey {
-    SigningKey::from_slice(&[n; 32]).unwrap()
-}
-
-fn keys() -> Vec<Key> {
-    [1, 2]
-        .map(|n| {
-            let pem = signer(n)
-                .verifying_key()
-                .to_public_key_pem(LineEnding::LF)
-                .unwrap();
-            base::signature::key(&pem).unwrap()
-        })
-        .to_vec()
-}
-
-fn sign(n: u8, text: &[u8]) -> Vec<u8> {
-    let s: Signature = signer(n).sign(text);
-    s.to_der().as_bytes().to_vec()
-}
-
-/// A builder release's release.json, as CI writes it, with or without the app.
-fn release_of(builder: &str, apk: bool) -> Vec<u8> {
-    let mut files = Map::new();
-    for name in [
-        format!("PeanutsBuilder-Setup-{builder}.exe"),
-        format!("PeanutsBuilder-Windows-Portable-{builder}.zip"),
-    ] {
-        files.insert(name, json!("a".repeat(64)));
-    }
-    let mut r =
-        json!({"builder": builder, "peanuts": "0.1.11", "upstream": "abd711af", "files": files});
-    if apk {
-        r["peanuts_apk"] =
-            json!({"name": "PeanutsNative-0.1.11.apk", "tag": "v0.1.11-1", "sha256": sha(APK)});
-    }
-    r.to_string().into_bytes()
-}
-
-fn release_body() -> Vec<u8> {
-    release_of("1.3.0", true)
-}
-
-/// GitHub's stand-in: `text` at release.json, `sig` at release.json.sig (404 for None).
-fn release_with(text: Vec<u8>, sig: Option<Vec<u8>>) -> impl Fn(&str) -> setup::Got {
-    move |url: &str| {
-        if url.ends_with(".sig") {
-            sig.clone().map_or(setup::Got::NotFound, setup::Got::Body)
-        } else {
-            setup::Got::Body(text.clone())
-        }
-    }
-}
-
 #[test]
-fn the_entry_comes_from_this_builders_release() {
-    let body = release_body();
-    let sig = sign(1, &body);
-    let asked = Mutex::new(Vec::new());
-    let get = |url: &str| {
-        asked.lock().unwrap().push(url.to_string());
-        if url.contains("/v1.3.0/") {
-            setup::Got::NotFound
-        } else if url.ends_with(".sig") {
-            setup::Got::Body(sig.clone())
-        } else {
-            setup::Got::Body(body.clone())
-        }
-    };
-    assert_eq!(setup::fetch_entry("1.3.0", &get, &keys()).unwrap(), entry());
-    assert_eq!(
-        *asked.lock().unwrap(),
-        [
-            "https://github.com/davdxpx/peanuts-native-builder/releases/download/v1.3.0/release.json",
-            setup::LATEST,
-            format!("{}.sig", setup::LATEST).as_str(),
-        ],
-        "no release of this version yet: the latest, with its signature"
+fn the_app_it_installs_is_the_chinese_edition() {
+    // this fork installs the Chinese edition of pisce188/peanuts-native-CN (LOCAL_CHANGES.md), pinned by version and SHA-256,
+    // and asks GitHub for nothing: no release.json of the upstream builder names it
+    assert_eq!(setup::CN_REPO, "pisce188/peanuts-native-CN");
+    let sha = setup::CN_APK_SHA256;
+    assert!(
+        sha.len() == 64
+            && sha
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),
+        "the pinned SHA-256 is 64 lower-case hex digits: {sha}"
     );
+    let e = setup::cn_entry();
+    assert_eq!(e.version, setup::CN_APK_VERSION);
+    assert_eq!(e.tag, format!("v{}", setup::CN_APK_VERSION));
     assert_eq!(
-        setup::fetch_entry("", &|_| setup::Got::Offline, &keys()).unwrap_err(),
-        Error::Setup(setup::OFFLINE.into())
+        e.name,
+        format!("PeanutsNative-{}.apk", setup::CN_APK_VERSION)
     );
-    let no_apk = release_of("1.3.0", false);
+    assert_eq!(e.sha256, setup::CN_APK_SHA256);
     assert_eq!(
-        setup::fetch_entry(
-            "1.3.0",
-            &release_with(no_apk.clone(), Some(sign(1, &no_apk))),
-            &keys()
+        e.url,
+        format!(
+            "https://github.com/pisce188/peanuts-native-CN/releases/download/v{0}/PeanutsNative-{0}.apk",
+            setup::CN_APK_VERSION
         )
-        .unwrap_err(),
-        Error::Setup(setup::NO_APK.into())
     );
-}
-
-#[test]
-fn an_older_signed_release_put_at_this_version_is_refused() {
-    // a validly signed release.json of 1.2.9, served where 1.3.0's is: it would name 1.2.9's app
-    let old = release_of("1.2.9", true);
-    let replayed = release_with(old.clone(), Some(sign(1, &old)));
+    let keys: Vec<Key> = base::signature::update_keys();
     assert_eq!(
-        setup::fetch_entry("1.3.0", &replayed, &keys()).unwrap_err(),
-        Error::Setup(setup::OTHER_RELEASE.into())
+        setup::fetch_entry("1.4.8", &|_| setup::Got::Offline, &keys).unwrap(),
+        e
     );
-    // signed, but not a release.json at all
-    let junk = release_with(b"{}".to_vec(), Some(sign(1, b"{}")));
     assert_eq!(
-        setup::fetch_entry("1.3.0", &junk, &keys()).unwrap_err(),
-        Error::Setup(setup::OTHER_RELEASE.into())
+        setup::fetch_entry("", &|_| setup::Got::NotFound, &keys).unwrap(),
+        e
     );
-    // a copy run from source has no release of its own: the latest, whichever version it is
-    assert_eq!(setup::fetch_entry("", &replayed, &keys()).unwrap(), entry());
-}
-
-#[test]
-fn the_entry_is_taken_only_signed_with_an_update_key() {
-    let body = release_body();
-    let refused = |get: &dyn Fn(&str) -> setup::Got, why: &str| {
-        assert_eq!(
-            setup::fetch_entry("1.3.0", get, &keys()).unwrap_err(),
-            Error::Setup(why.into())
-        );
-    };
-    refused(&release_with(body.clone(), None), setup::UNSIGNED);
-    refused(
-        &release_with(body.clone(), Some(sign(3, &body))),
-        setup::NOT_OURS,
-    );
-    refused(
-        &release_with(body.clone(), Some(b"not DER".to_vec())),
-        setup::NOT_OURS,
-    );
-    let mut changed = body.clone();
-    changed.extend_from_slice(b" ");
-    refused(
-        &release_with(changed, Some(sign(1, &body))),
-        setup::NOT_OURS,
-    );
-    let offline_sig = |url: &str| {
-        if url.ends_with(".sig") {
-            setup::Got::Offline
-        } else {
-            setup::Got::Body(release_body())
-        }
-    };
-    refused(&offline_sig, setup::OFFLINE);
-    // the next key, after a key rotation
-    for n in [1, 2] {
-        let got = setup::fetch_entry(
-            "1.3.0",
-            &release_with(body.clone(), Some(sign(n, &body))),
-            &keys(),
-        );
-        assert_eq!(got.unwrap(), entry(), "key {n}");
-    }
 }
 
 #[test]
@@ -939,4 +829,179 @@ fn a_setup_carries_on_after_the_device_comes_back() {
     sheet.tasks_changed(&rows);
     assert_eq!(sheet.done, "The Pixel is ready");
     assert!(sheet.steps().iter().all(|s| s.state == "done"));
+}
+
+/// The Chinese edition's entry: the fork's four-number version, the APK the tests' cache holds.
+fn cn_apk() -> ApkEntry {
+    setup::apk_entry(&json!({"peanuts_apk": {"name": "PeanutsNative-0.2.3.1.apk", "tag": "v0.2.3.1", "sha256": sha(APK)}}))
+        .unwrap()
+}
+
+#[test]
+fn the_official_app_is_backed_up_removed_and_the_chinese_edition_put_in_its_place() {
+    let c = Case::new("replace");
+    c.cache_apk();
+    let phone = Phone::new(&c.tmp.join("device"), "0.2.2", false);
+    let fake = c.fake(&phone);
+    fake.set_install(phone.install("0.2.3.1", "Success\n"));
+    let app = format!("/storage/emulated/0/Android/data/{RELEASE}/files");
+    let saves = format!("{app}/saves");
+    let packs = format!("{app}/packs");
+    write(
+        &c.tmp
+            .join("device")
+            .join(saves.trim_start_matches('/'))
+            .join("slot1.sav"),
+        b"the save",
+    );
+    write(
+        &c.tmp
+            .join("device")
+            .join(packs.trim_start_matches('/'))
+            .join("pack.tsv"),
+        b"the pack",
+    );
+
+    // the control interface's own file: written again by each app, so it stays out of the backup
+    write(
+        &c.tmp
+            .join("device")
+            .join(format!("{app}/ctl/status.json").trim_start_matches('/')),
+        b"{}",
+    );
+    let adb = fake.adb();
+
+    let folder = c.data.join("before-the-chinese-edition").join(PIXEL);
+    let folder_for_apk = c.data.join("setup");
+    write(&folder_for_apk.join(cn_apk().name), APK);
+    let apk = move |e: &ApkEntry| {
+        setup::get_apk(e, &folder_for_apk, &|_, dest, _| Ok(dest.to_path_buf()))
+    };
+    let got = setup::replace_app(&adb, PIXEL, &cn_apk(), &folder, &apk, &mut |_| {}).unwrap();
+    assert_eq!(got.step.done, "installed");
+    assert_eq!(got.step.version, "0.2.3.1");
+    assert_eq!(got.backup.as_deref(), Some(folder.as_path()));
+    // the official app goes with a plain `pm uninstall`: `-k` would keep its package setting, whose signature refuses the
+    // install of the Chinese edition (INSTALL_FAILED_UPDATE_INCOMPATIBLE)
+    assert!(
+        fake.requests()
+            .iter()
+            .any(|r| r == &format!("shell:pm uninstall {RELEASE}")),
+        "{:?}",
+        fake.requests()
+    );
+    assert_eq!(
+        std::fs::read(folder.join("files/saves/slot1.sav")).unwrap(),
+        b"the save"
+    );
+    assert_eq!(
+        std::fs::read(folder.join("files/packs/pack.tsv")).unwrap(),
+        b"the pack"
+    );
+    assert_eq!(*phone.have.lock().unwrap(), "0.2.3.1");
+    assert!(!folder.join("files/ctl/status.json").exists());
+    // and they went back on the device: removing the app took that folder with it
+    assert_eq!(got.put_back_failed, None);
+    assert_eq!(
+        std::fs::read(
+            c.tmp
+                .join("device")
+                .join(saves.trim_start_matches('/'))
+                .join("slot1.sav")
+        )
+        .unwrap(),
+        b"the save"
+    );
+    assert_eq!(
+        std::fs::read(
+            c.tmp
+                .join("device")
+                .join(packs.trim_start_matches('/'))
+                .join("pack.tsv")
+        )
+        .unwrap(),
+        b"the pack"
+    );
+}
+
+#[test]
+fn a_file_adb_may_not_read_stays_out_of_the_copy_and_the_replace_goes_on() {
+    // the user's phone: a file the app still holds opens as Permission denied (its temp folder: a shader cache being written).
+    // The app's own folder stays on the device through `pm uninstall -k`, so the copy on the PC goes without that file
+    let c = Case::new("replace-unreadable");
+    c.cache_apk();
+    let phone = Phone::new(&c.tmp.join("device"), "0.2.2", false);
+    let fake = c.fake(&phone);
+    fake.set_install(phone.install("0.2.3.1", "Success\n"));
+    let app = format!("/storage/emulated/0/Android/data/{RELEASE}/files");
+    let save = format!("{app}/saves/slot1.sav");
+    let locked = format!("{app}/saves/locked.sav");
+    let temp = format!("{app}/temp/01001F5010DFA000/vk_pipelines-v4.8.bin.parts.inflight");
+    for (path, data) in [
+        (&save, &b"the save"[..]),
+        (&locked, &b"the locked save"[..]),
+        (&temp, &b"half-written"[..]),
+    ] {
+        write(
+            &c.tmp.join("device").join(path.trim_start_matches('/')),
+            data,
+        );
+    }
+    fake.deny(&locked);
+    fake.deny(&temp);
+    let folder = c.data.join("before-the-chinese-edition").join(PIXEL);
+    let folder_for_apk = c.data.join("setup");
+    write(&folder_for_apk.join(cn_apk().name), APK);
+    let apk = move |e: &ApkEntry| {
+        setup::get_apk(e, &folder_for_apk, &|_, dest, _| Ok(dest.to_path_buf()))
+    };
+    let got =
+        setup::replace_app(&fake.adb(), PIXEL, &cn_apk(), &folder, &apk, &mut |_| {}).unwrap();
+    assert_eq!(got.step.version, "0.2.3.1");
+    assert_eq!(got.put_back_failed, None);
+    assert_eq!(
+        std::fs::read(folder.join("files/saves/slot1.sav")).unwrap(),
+        b"the save"
+    );
+    // the locked file and the app's own temp folder stay out of the copy
+    assert!(!folder.join("files/saves/locked.sav").exists());
+    assert!(!folder.join("files/temp").exists());
+    assert_eq!(*phone.have.lock().unwrap(), "0.2.3.1");
+    // the save came back from the copy on the PC
+    assert_eq!(
+        std::fs::read(c.tmp.join("device").join(save.trim_start_matches('/'))).unwrap(),
+        b"the save"
+    );
+}
+
+#[test]
+fn the_official_app_with_a_hotfix_number_of_its_own_is_refused_like_any_other() {
+    // upstream ships hotfix releases too (0.2.2.2): the fourth number never tells the two editions apart, only the key does
+    let c = Case::new("replace-0222");
+    c.cache_apk();
+    let phone = Phone::new(&c.tmp.join("device"), "0.2.2.2", false);
+    let fake = c.fake(&phone);
+    fake.set_install(phone.install(
+        "0.2.3.1",
+        "Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Package dev.nxnative.android.peanuts signatures do not match previously installed version; ignoring!]\n",
+    ));
+    let folder = c.data.join("setup");
+    write(&folder.join(cn_apk().name), APK);
+    let apk = |e: &ApkEntry| setup::get_apk(e, &folder, &|_, dest, _| Ok(dest.to_path_buf()));
+    let e = setup::app_step(&fake.adb(), PIXEL, &cn_apk(), &apk, &mut |_| {}).unwrap_err();
+    assert!(e.another_key());
+    assert_eq!(*phone.have.lock().unwrap(), "0.2.2.2");
+}
+
+#[test]
+fn a_newer_official_app_is_left_as_it_is() {
+    let c = Case::new("replace-newer");
+    c.cache_apk();
+    let phone = Phone::new(&c.tmp.join("device"), "0.2.4", false);
+    let fake = c.fake(&phone);
+    let got = c.app_step(&fake.adb(), b"").unwrap();
+    assert_eq!(got.done, "already");
+    assert_eq!(got.version, "0.2.4");
+    assert_eq!(*phone.have.lock().unwrap(), "0.2.4");
+    assert!(fake.installs().is_empty());
 }

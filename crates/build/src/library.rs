@@ -7,18 +7,22 @@ use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use crate::game::{Packer, clean_game_folder_name, is_picture, tag_number};
+use crate::game::{Kit, Packer, Tables, clean_game_folder_name, is_picture, tag_number};
 use crate::path_name;
 
 pub use base::Pack;
 
 /// A text field of a record ("" when it is not there or not text).
 pub fn text<'a>(record: &'a Pack, key: &str) -> &'a str {
-    record
-        .extra
-        .get(key)
-        .and_then(Value::as_str)
-        .unwrap_or_default()
+    match key {
+        "id" => &record.id,
+        "pack" => &record.pack,
+        _ => record
+            .extra
+            .get(key)
+            .and_then(Value::as_str)
+            .unwrap_or_default(),
+    }
 }
 
 /// The files a record was built from.
@@ -105,6 +109,20 @@ pub struct Built {
     pub finished: String,
     pub builder: String,
     pub peanuts: String,
+    pub kit: Option<Kit>,
+}
+
+/// Writes the kit a pack was built with into the pack, as the app does for its own builds (`pnk.tsv`, PnkStore.recordBuilt). The row
+/// `made` says a PC built it, so the app does not ask for another build on a device that has no kit for the game.
+pub fn record_kit(pack: &Path, identity: &str) -> std::io::Result<()> {
+    let file = pack.join("pnk.tsv");
+    if !identity.is_empty() {
+        return std::fs::write(file, format!("kit\t{identity}\nmade\tpc\n"));
+    }
+    match std::fs::remove_file(file) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+        _ => Ok(()),
+    }
 }
 
 fn new_record_id() -> String {
@@ -121,8 +139,8 @@ fn new_record_id() -> String {
 pub fn record_from(b: &Built, repo: &Path) -> Pack {
     let extra = json!({
         "app": b.app, "name": b.name, "version": b.version, "kind": b.kind, "inputs": b.inputs, "game": b.game,
-        "options": b.options, "took": b.took, "finished": b.finished, "builder": b.builder, "peanuts": b.peanuts, "dlc": b.dlc,
-        "profile": profile_hash(repo, &b.app), "size": null, "stamp": null,
+        "options": b.options, "took": b.took, "finished": b.finished, "builder": b.builder, "peanuts": b.peanuts, "dlc": b.dlc, "kit": b.kit,
+        "profile": profile_hash(repo, &b.app), "size": null, "stamp": null, "game_size": null, "game_stamp": null,
     });
     Pack {
         id: new_record_id(),
@@ -151,8 +169,13 @@ pub fn add(packs: Vec<Pack>, record: Pack) -> Vec<Pack> {
     out
 }
 
-/// (state, why): ready, old (out of date) or missing.
-pub fn judge(record: &Pack, repo: &Path, peanuts: &str) -> (String, String) {
+/// The build kit a pack was built with; None for one built before 1.4.8 or without kits.
+pub fn kit(record: &Pack) -> Option<Kit> {
+    serde_json::from_value(record.extra.get("kit")?.clone()).ok()?
+}
+
+/// (state, why): ready, kit (a newer build kit is there), old (out of date) or missing.
+pub fn judge(record: &Pack, packer: &Packer, peanuts: &str) -> (String, String) {
     if !Path::new(&record.pack).is_dir() {
         return (
             "missing".into(),
@@ -160,9 +183,11 @@ pub fn judge(record: &Pack, repo: &Path, peanuts: &str) -> (String, String) {
         );
     }
     let app = text(record, "app");
-    if let Some(Value::String(profile)) = record.extra.get("profile")
+    // with kits the packer's own games folder holds the kit of the last build, or none after a new packer: only the kit tells
+    if packer.tables == Tables::Packer
+        && let Some(Value::String(profile)) = record.extra.get("profile")
         && !app.is_empty()
-        && profile_hash(repo, app) != *profile
+        && profile_hash(&packer.repo, app) != *profile
     {
         return ("old".into(), "New profile since you built it".into());
     }
@@ -171,6 +196,17 @@ pub fn judge(record: &Pack, repo: &Path, peanuts: &str) -> (String, String) {
         return (
             "old".into(),
             format!("Built for Peanuts Native {}", base::shown(built_for)),
+        );
+    }
+    if let (Some(had), Some(now)) = (kit(record), packer.next_kit(app))
+        && !had.sha256.eq_ignore_ascii_case(&now.sha256)
+    {
+        return (
+            "kit".into(),
+            format!(
+                "Kit {} is there, this pack has {}",
+                now.version, had.version
+            ),
         );
     }
     ("ready".into(), String::new())
@@ -192,25 +228,73 @@ fn mtime(path: &Path) -> Option<f64> {
     Some(t.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs_f64())
 }
 
-/// The record with its size on disk; kept until the pack changes.
-/// shortcut: the folder's own time only moves when a file right in it changes, a deeper change keeps the old size until the next build
-pub fn measure(record: &Pack) -> Pack {
-    let Some(stamp) = mtime(Path::new(&record.pack)) else {
-        return record.clone();
-    };
-    let same = record.extra.get("stamp").and_then(Value::as_f64) == Some(stamp);
-    if same && record.extra.get("size").is_some_and(|s| !s.is_null()) {
-        return record.clone();
+/// The game file's size on disk (plus its icon `.png` beside it when it is a file), or the game folder's size.
+/// Returns `(size, stamp)`; `(None, None)` when the path is empty or missing.
+fn game_size(
+    game: &Path,
+    prev_size: Option<u64>,
+    prev_stamp: Option<f64>,
+) -> (Option<u64>, Option<f64>) {
+    if game.as_os_str().is_empty() || !game.exists() {
+        return (None, None);
     }
+    if game.is_file() {
+        let Ok(meta) = std::fs::metadata(game) else {
+            return (None, None);
+        };
+        let mut total = meta.len();
+        let mut stamp = mtime(game);
+        let icon = game.with_extension("png");
+        if icon != game && icon.is_file() {
+            if let Ok(imeta) = std::fs::metadata(&icon) {
+                total += imeta.len();
+            }
+            if let Some(it) = mtime(&icon) {
+                stamp = Some(stamp.unwrap_or(0.0) + it);
+            }
+        }
+        if stamp.is_some() && stamp == prev_stamp && prev_size.is_some() {
+            return (prev_size, prev_stamp);
+        }
+        return (Some(total), stamp);
+    }
+    if game.is_dir() {
+        let stamp = mtime(game);
+        if stamp.is_some() && stamp == prev_stamp && prev_size.is_some() {
+            return (prev_size, prev_stamp);
+        }
+        return (Some(folder_size(game)), stamp);
+    }
+    (None, None)
+}
+
+fn number_value(stamp: Option<f64>) -> Value {
+    stamp
+        .and_then(Number::from_f64)
+        .map(Value::Number)
+        .unwrap_or(Value::Null)
+}
+
+/// The record with its size on disk (pack folder and game file kept apart); kept until each changes.
+/// shortcut: a folder's own time only moves when a file right in it changes, a deeper change keeps the old size until the next build
+pub fn measure(record: &Pack) -> Pack {
     let mut r = record.clone();
-    r.extra
-        .insert("size".into(), folder_size(Path::new(&record.pack)).into());
+    if let Some(stamp) = mtime(Path::new(&record.pack)) {
+        let same = record.extra.get("stamp").and_then(Value::as_f64) == Some(stamp);
+        if !same || record.extra.get("size").is_none_or(Value::is_null) {
+            r.extra
+                .insert("size".into(), folder_size(Path::new(&record.pack)).into());
+            r.extra.insert("stamp".into(), number_value(Some(stamp)));
+        }
+    }
+    let prev_gsize = record.extra.get("game_size").and_then(Value::as_u64);
+    let prev_gstamp = record.extra.get("game_stamp").and_then(Value::as_f64);
+    let (gsize, gstamp) = game_size(Path::new(text(record, "game")), prev_gsize, prev_gstamp);
     r.extra.insert(
-        "stamp".into(),
-        Number::from_f64(stamp)
-            .map(Value::Number)
-            .unwrap_or(Value::Null),
+        "game_size".into(),
+        gsize.map(Value::from).unwrap_or(Value::Null),
     );
+    r.extra.insert("game_stamp".into(), number_value(gstamp));
     r
 }
 
@@ -311,7 +395,7 @@ pub fn find_old_packs(output: &str, packer: &Packer) -> Vec<Pack> {
         let extra = json!({
             "app": app, "name": name, "kind": if nup.is_some() { "nup" } else { "" }, "version": version, "dlc": 0,
             "inputs": nup.iter().collect::<Vec<_>>(), "game": nup.clone().unwrap_or_default(), "options": {}, "took": null,
-            "finished": finished, "builder": "", "peanuts": "", "profile": null, "size": null, "stamp": null, "before": true,
+            "finished": finished, "builder": "", "peanuts": "", "profile": null, "size": null, "stamp": null, "game_size": null, "game_stamp": null, "before": true,
         });
         found.push(Pack {
             id: new_record_id(),
@@ -346,6 +430,21 @@ pub fn when(finished: &str) -> String {
         .unwrap_or_default()
 }
 
+/// "2026-12-22" (or a longer time) as "22 Dec 2026"; anything else as it is.
+pub fn day(date: &str) -> String {
+    let part = date.get(..10).unwrap_or(date);
+    chrono::NaiveDate::parse_from_str(part, "%Y-%m-%d")
+        .map_or_else(|_| part.to_string(), |d| d.format("%-d %b %Y").to_string())
+}
+
+/// A time in ms since 1970 as "24 Dec 2026, 13:20" on this PC's clock.
+pub fn clock(ms: u64) -> String {
+    let t = std::time::UNIX_EPOCH + std::time::Duration::from_millis(ms);
+    chrono::DateTime::<chrono::Local>::from(t)
+        .format("%-d %b %Y, %H:%M")
+        .to_string()
+}
+
 /// 75 s as "1 min 15 s".
 pub fn took_words(seconds: &Value) -> String {
     let Some(s) = seconds.as_f64() else {
@@ -378,7 +477,7 @@ pub struct Row {
     pub finished: String,
     pub when: String,
     pub took: String,
-    /// ready, old or missing.
+    /// ready, kit, old or missing.
     pub state: String,
     pub why: String,
     pub pack: String,
@@ -386,7 +485,10 @@ pub struct Row {
     pub builder: String,
     pub peanuts: String,
     pub before: bool,
+    /// The version of its build kit, or "".
+    pub kit: String,
     pub size: String,
+    pub game_size: String,
     /// The kept cover (covers/<app>.png), or "".
     pub cover: String,
 }
@@ -472,6 +574,7 @@ impl Library {
                     game: text(r, "game").into(),
                     builder: text(r, "builder").into(),
                     peanuts: text(r, "peanuts").into(),
+                    kit: kit(r).map(|k| k.version).unwrap_or_default(),
                     before: r
                         .extra
                         .get("before")
@@ -480,6 +583,12 @@ impl Library {
                     size: r
                         .extra
                         .get("size")
+                        .and_then(Value::as_u64)
+                        .map(size_words)
+                        .unwrap_or_default(),
+                    game_size: r
+                        .extra
+                        .get("game_size")
                         .and_then(Value::as_u64)
                         .map(size_words)
                         .unwrap_or_default(),
@@ -512,11 +621,11 @@ impl Library {
     }
 
     /// Out of date, missing, and sizes, for records as they are now (on a thread).
-    pub fn measured(records: &[Pack], repo: &Path, peanuts: &str) -> Refresh {
+    pub fn measured(records: &[Pack], packer: &Packer, peanuts: &str) -> Refresh {
         let measured: Vec<Pack> = records.iter().map(measure).collect();
         let states = measured
             .iter()
-            .map(|r| (r.id.clone(), judge(r, repo, peanuts)))
+            .map(|r| (r.id.clone(), judge(r, packer, peanuts)))
             .collect();
         Refresh { measured, states }
     }
@@ -526,7 +635,7 @@ impl Library {
         let mut changed = false;
         for m in got.measured {
             if let Some(r) = self.records.iter_mut().find(|r| r.id == m.id) {
-                for k in ["size", "stamp"] {
+                for k in ["size", "stamp", "game_size", "game_stamp"] {
                     if r.extra.get(k) != m.extra.get(k) {
                         r.extra
                             .insert(k.into(), m.extra.get(k).cloned().unwrap_or(Value::Null));
@@ -542,8 +651,8 @@ impl Library {
     }
 
     /// When the tab opens and after the game tables change.
-    pub fn refresh(&mut self, repo: &Path, peanuts: &str) {
-        let got = Self::measured(&self.records, repo, peanuts);
+    pub fn refresh(&mut self, packer: &Packer, peanuts: &str) {
+        let got = Self::measured(&self.records, packer, peanuts);
         self.apply(got);
     }
 

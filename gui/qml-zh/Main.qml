@@ -9,6 +9,7 @@ Window {
 
     property string page: "build"
     readonly property bool building: backend.state === "building"
+    readonly property bool libraryBusy: backend.library.busy !== ""
     readonly property int waiting: backend.upNext.waiting
     property size normal: Qt.size(width, height)   // the size it has when it is not maximized, kept for the next start
 
@@ -35,7 +36,7 @@ Window {
     onHeightChanged: if (visibility === Window.Windowed) normal = Qt.size(width, height)
 
     onClosing: close => {
-        if (building || backend.upNext.isRunning) {
+        if (building || backend.upNext.isRunning || libraryBusy) {
             close.accepted = false
             leave.open()
             return
@@ -71,16 +72,26 @@ Window {
             onOutputWanted: output.open()
             onExportWanted: exportTo.open()
             onStorageWanted: window.page = "tools"
+            onKitWanted: app => { window.page = "games"; gamesPage.show(app) }
         }
         LibraryPage {
+            id: libraryPage
             objectName: "library"
             anchors.fill: parent
             shown: window.page === "library"
             onBuildWanted: window.page = "build"
             onFilesWanted: { window.page = "build"; files.open() }
+            onKitWanted: app => { window.page = "games"; gamesPage.show(app) }
         }
         DevicesPage { id: devicesPage; objectName: "devices"; anchors.fill: parent; shown: window.page === "devices" }
-        GamesPage { anchors.fill: parent; shown: window.page === "games" }
+        GamesPage {
+            id: gamesPage
+            objectName: "games"
+            anchors.fill: parent
+            shown: window.page === "games"
+            onAgainWanted: pack => { window.page = "library"; libraryPage.picked = pack; libraryPage.again(pack) }
+            onLibraryWanted: pack => { window.page = "library"; libraryPage.picked = pack }
+        }
         ToolsPage { anchors.fill: parent; shown: window.page === "tools"; onLibraryWanted: window.page = "library" }
         SettingsPage {
             anchors.fill: parent
@@ -154,6 +165,9 @@ Window {
     // ---- Continue a game on another device: asked once a device settled, nothing is put without a yes ----
     ContinueSheet {}
 
+    // ---- The device has the official app: asked once before it is removed ----
+    ReplaceSheet {}
+
     // ---- Closing over a build ----
     Popup {
         id: leave
@@ -169,20 +183,37 @@ Window {
             Words {
                 width: parent.width
                 style: "heading"
-                text: Tr.t((window.building ? "A build runs" : "Tasks run") + (window.waiting > 0 ? " and " + (window.waiting === 1 ? "1 task waits" : window.waiting + " tasks wait") : "") + ". Stop and close?")
+                text: {
+                    if (window.building || backend.upNext.isRunning)
+                        return Tr.t((window.building ? "A build runs" : "Tasks run") + (window.waiting > 0 ? " and " + (window.waiting === 1 ? "1 task waits" : window.waiting + " tasks wait") : "") + ". Stop and close?")
+                    return Tr.t(backend.library.busy === "copy" ? "Copying to the phone. Stop and close?" : "Exporting files. Stop and close?")
+                }
             }
             Words {
                 width: parent.width
                 style: "body"
                 color: Look.text2
-                text: Tr.t("Finished parts are kept. The next build goes on from there." + (window.waiting > 0 ? " The tasks that wait are still on the list next time." : ""))
+                text: {
+                    if (window.building || backend.upNext.isRunning)
+                        return Tr.t("Finished parts are kept. The next build goes on from there." + (window.waiting > 0 ? " The tasks that wait are still on the list next time." : ""))
+                    return Tr.t(backend.library.busy === "copy" ? "What is already on the device stays and the next copy goes on from there." : "The export may be incomplete if you close now.")
+                }
             }
             Row {
                 topPadding: 10
                 spacing: 10
                 anchors.right: parent.right
                 Push { text: "Stop and close"; kind: "danger"; onClicked: { backend.stopNow(); Qt.quit() } }
-                Push { id: stay; text: "Keep building"; kind: "primary"; onClicked: leave.close() }
+                Push {
+                    id: stay
+                    text: {
+                        if (window.building || backend.upNext.isRunning)
+                            return "Keep building"
+                        return backend.library.busy === "copy" ? "Keep copying" : "Keep exporting"
+                    }
+                    kind: "primary"
+                    onClicked: leave.close()
+                }
             }
         }
         onOpened: stay.forceActiveFocus()

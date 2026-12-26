@@ -14,7 +14,7 @@
 //! - exec:cmd package install -r -S <size>: the APK lands in [`State::installs`], and the install handler gives the package
 //!   manager's answer ("Success\n" unless a test sets another);
 //! - host-serial:<serial>:features and host:host-features ([`State::set_features`]; "" for a server without sendrecv_v2);
-//! - sync: STAT, LIST, SEND and SND2 (with the file's time; zstd when asked; the mode each path was sent with is kept), RECV and
+//! - sync: STAT, LST2, STA2, LIST, LIS2, SEND and SND2 (with the file's time; zstd when asked; the mode each path was sent with is kept), RECV and
 //!   RCV2, QUIT on the folder;
 //! - a SEND into a folder [`State::adb_made`] names fails as on a device where adb's shell made that folder (no setgid): "remote
 //!   fchown failed"; /data/local/tmp is always there;
@@ -86,10 +86,13 @@ pub fn shell(f: impl Fn(&str, &str) -> Reply + Send + Sync + 'static) -> Shell {
 /// What the fake server knows and has seen; shared with the handlers.
 pub struct State {
     pub root: PathBuf,
+    port: u16,
     devices_text: Mutex<String>,
     shell: Mutex<Shell>,
     requests: Mutex<Vec<String>>,
     features: Mutex<String>,
+    fake_sizes: Mutex<HashMap<String, u64>>,
+    ignore_mtime: AtomicBool,
     compressed: AtomicUsize,
     modes: Mutex<HashMap<String, u32>>,
     denied: Mutex<HashSet<String>>,
@@ -155,6 +158,19 @@ impl State {
 
     pub fn set_features(&self, features: &str) {
         *self.features.lock().unwrap() = features.to_string();
+    }
+
+    /// Reports a fake file size for `device_path` (e.g. >4 GiB) without writing that many bytes on disk.
+    pub fn set_size(&self, device_path: &str, size: u64) {
+        self.fake_sizes
+            .lock()
+            .unwrap()
+            .insert(device_path.to_string(), size);
+    }
+
+    /// Ignores the mtime sent with SEND/SND2 (simulating FUSE/exFAT storage where utime fails silently).
+    pub fn set_ignore_mtime(&self, ignore: bool) {
+        self.ignore_mtime.store(ignore, Ordering::SeqCst);
     }
 
     /// Files sent or fetched with zstd.
@@ -235,10 +251,13 @@ impl FakeAdb {
         let port = listener.local_addr().expect("its address").port();
         let state = Arc::new(State {
             root: root.to_path_buf(),
+            port,
             devices_text: Mutex::new(devices.to_string()),
             shell: Mutex::new(shell.unwrap_or_else(|| Arc::new(|_: &str, _: &str| Reply::out("")))),
             requests: Mutex::default(),
             features: Mutex::new(FEATURES.to_string()),
+            fake_sizes: Mutex::default(),
+            ignore_mtime: AtomicBool::new(false),
             compressed: AtomicUsize::new(0),
             modes: Mutex::default(),
             denied: Mutex::default(),
@@ -333,6 +352,15 @@ fn serve_one(st: &Arc<State>, conn: &mut TcpStream) -> std::io::Result<()> {
             conn.write_all(b"OKAY")?;
             return block(conn, &format!("{:04x}", 41));
         }
+        if request == "host:kill" {
+            conn.write_all(b"OKAY")?;
+            st.open.store(false, Ordering::SeqCst);
+            for t in st.trackers.lock().unwrap().drain(..) {
+                let _ = t.shutdown(std::net::Shutdown::Both);
+            }
+            let _ = TcpStream::connect(("127.0.0.1", st.port)); // wakes the accept
+            return Ok(());
+        }
         if request == "host:devices-l" {
             conn.write_all(b"OKAY")?;
             let text = st.devices_text.lock().unwrap().clone();
@@ -408,13 +436,34 @@ fn mtime(p: &Path) -> u32 {
         .map_or(0, |d| d.as_secs() as u32)
 }
 
-fn stat_of(p: &Path) -> (u32, u64, u32) {
+fn stat_of(st: &State, device_path: &str, p: &Path) -> (u32, u64, u64) {
     if p.is_dir() {
-        (0o040000 | 0o771, 4096, mtime(p))
+        (0o040000 | 0o771, 4096, mtime(p) as u64)
     } else {
-        let size = std::fs::metadata(p).map_or(0, |m| m.len());
-        (0o100000 | 0o660, size, mtime(p))
+        let size = st
+            .fake_sizes
+            .lock()
+            .unwrap()
+            .get(device_path)
+            .copied()
+            .unwrap_or_else(|| std::fs::metadata(p).map_or(0, |m| m.len()));
+        (0o100000 | 0o660, size, mtime(p) as u64)
     }
+}
+
+fn push_stat_v2(msg: &mut Vec<u8>, id: &[u8; 4], err: u32, mode: u32, size: u64, t: u64) {
+    msg.extend_from_slice(id);
+    msg.extend_from_slice(&err.to_le_bytes());
+    msg.extend_from_slice(&0u64.to_le_bytes()); // dev
+    msg.extend_from_slice(&0u64.to_le_bytes()); // ino
+    msg.extend_from_slice(&mode.to_le_bytes());
+    msg.extend_from_slice(&0u32.to_le_bytes()); // nlink
+    msg.extend_from_slice(&0u32.to_le_bytes()); // uid
+    msg.extend_from_slice(&0u32.to_le_bytes()); // gid
+    msg.extend_from_slice(&size.to_le_bytes());
+    msg.extend_from_slice(&(t as i64).to_le_bytes()); // atime
+    msg.extend_from_slice(&(t as i64).to_le_bytes()); // mtime
+    msg.extend_from_slice(&(t as i64).to_le_bytes()); // ctime
 }
 
 /// Gives a PC file the time a device file would have.
@@ -436,33 +485,27 @@ fn sync(st: &Arc<State>, conn: &mut TcpStream) -> std::io::Result<()> {
         match &word[..] {
             b"STAT" => {
                 let p = st.path(&arg);
-                let (mode, size, t) = if p.exists() { stat_of(&p) } else { (0, 0, 0) };
+                let (mode, size, t) = if p.exists() {
+                    stat_of(st, &arg, &p)
+                } else {
+                    (0, 0, 0)
+                };
                 let mut msg = b"STAT".to_vec();
-                for v in [mode, size as u32, t] {
+                for v in [mode, size as u32, t as u32] {
                     msg.extend_from_slice(&v.to_le_bytes());
                 }
                 conn.write_all(&msg)?;
             }
-            b"LST2" => {
+            b"LST2" | b"STA2" => {
+                let id: [u8; 4] = [word[0], word[1], word[2], word[3]];
                 let p = st.path(&arg);
-                let (error, mode, size, t) = if p.exists() {
-                    let (mode, size, t) = stat_of(&p);
-                    (0u32, mode, size, t)
+                let mut msg = Vec::with_capacity(72);
+                if p.exists() {
+                    let (mode, size, t) = stat_of(st, &arg, &p);
+                    push_stat_v2(&mut msg, &id, 0, mode, size, t);
                 } else {
-                    (2, 0, 0, 0)
-                };
-                let mut msg = b"LST2".to_vec();
-                msg.extend_from_slice(&error.to_le_bytes());
-                msg.extend_from_slice(&0u64.to_le_bytes()); // dev
-                msg.extend_from_slice(&0u64.to_le_bytes()); // ino
-                msg.extend_from_slice(&mode.to_le_bytes());
-                msg.extend_from_slice(&0u32.to_le_bytes()); // nlink
-                msg.extend_from_slice(&0u32.to_le_bytes()); // uid
-                msg.extend_from_slice(&0u32.to_le_bytes()); // gid
-                msg.extend_from_slice(&size.to_le_bytes());
-                msg.extend_from_slice(&0i64.to_le_bytes()); // atime
-                msg.extend_from_slice(&(t as i64).to_le_bytes()); // mtime
-                msg.extend_from_slice(&0i64.to_le_bytes()); // ctime
+                    push_stat_v2(&mut msg, &id, 2, 0, 0, 0); // ENOENT
+                }
                 conn.write_all(&msg)?;
             }
             b"LIST" => {
@@ -472,10 +515,11 @@ fn sync(st: &Arc<State>, conn: &mut TcpStream) -> std::io::Result<()> {
                         std::fs::read_dir(&p)?.flatten().map(|e| e.path()).collect();
                     children.sort();
                     for child in children {
-                        let (mode, size, t) = stat_of(&child);
                         let name = child.file_name().unwrap().to_string_lossy().into_owned();
+                        let child_arg = format!("{}/{}", arg.trim_end_matches('/'), name);
+                        let (mode, size, t) = stat_of(st, &child_arg, &child);
                         let mut msg = b"DENT".to_vec();
-                        for v in [mode, size as u32, t, name.len() as u32] {
+                        for v in [mode, size as u32, t as u32, name.len() as u32] {
                             msg.extend_from_slice(&v.to_le_bytes());
                         }
                         msg.extend_from_slice(name.as_bytes());
@@ -491,27 +535,18 @@ fn sync(st: &Arc<State>, conn: &mut TcpStream) -> std::io::Result<()> {
                         std::fs::read_dir(&p)?.flatten().map(|e| e.path()).collect();
                     children.sort();
                     for child in children {
-                        let (mode, size, t) = stat_of(&child);
                         let name = child.file_name().unwrap().to_string_lossy().into_owned();
-                        let mut msg = b"DNT2".to_vec();
-                        msg.extend_from_slice(&0u32.to_le_bytes()); // error
-                        msg.extend_from_slice(&0u64.to_le_bytes()); // dev
-                        msg.extend_from_slice(&0u64.to_le_bytes()); // ino
-                        msg.extend_from_slice(&mode.to_le_bytes());
-                        msg.extend_from_slice(&0u32.to_le_bytes()); // nlink
-                        msg.extend_from_slice(&0u32.to_le_bytes()); // uid
-                        msg.extend_from_slice(&0u32.to_le_bytes()); // gid
-                        msg.extend_from_slice(&size.to_le_bytes());
-                        msg.extend_from_slice(&0i64.to_le_bytes()); // atime
-                        msg.extend_from_slice(&(t as i64).to_le_bytes()); // mtime
-                        msg.extend_from_slice(&0i64.to_le_bytes()); // ctime
+                        let child_arg = format!("{}/{}", arg.trim_end_matches('/'), name);
+                        let (mode, size, t) = stat_of(st, &child_arg, &child);
+                        let mut msg = Vec::with_capacity(76 + name.len());
+                        push_stat_v2(&mut msg, b"DNT2", 0, mode, size, t);
                         msg.extend_from_slice(&(name.len() as u32).to_le_bytes());
                         msg.extend_from_slice(name.as_bytes());
                         conn.write_all(&msg)?;
                     }
                 }
-                let mut done = b"DONE".to_vec();
-                done.resize(76, 0);
+                let mut done = [0u8; 76];
+                done[..4].copy_from_slice(b"DONE");
                 conn.write_all(&done)?;
             }
             b"SEND" | b"SND2" => {
@@ -560,7 +595,9 @@ fn sync(st: &Arc<State>, conn: &mut TcpStream) -> std::io::Result<()> {
                             data
                         };
                         std::fs::write(&target, body)?;
-                        set_mtime(&target, m as u64);
+                        if !st.ignore_mtime.load(Ordering::SeqCst) {
+                            set_mtime(&target, m as u64);
+                        }
                         conn.write_all(b"OKAY\0\0\0\0")?;
                         break;
                     }
@@ -573,6 +610,15 @@ fn sync(st: &Arc<State>, conn: &mut TcpStream) -> std::io::Result<()> {
                     0
                 };
                 let p = st.path(&arg);
+                if st.denied.lock().unwrap().contains(&arg) {
+                    // what adbd's file sync service says when it may not open the file
+                    let why = "open failed: Permission denied";
+                    let mut msg = b"FAIL".to_vec();
+                    msg.extend_from_slice(&(why.len() as u32).to_le_bytes());
+                    msg.extend_from_slice(why.as_bytes());
+                    conn.write_all(&msg)?;
+                    continue;
+                }
                 if !p.is_file() {
                     let why = format!("remote object '{arg}' does not exist");
                     let mut msg = b"FAIL".to_vec();

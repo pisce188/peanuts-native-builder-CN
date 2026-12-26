@@ -34,6 +34,19 @@ class WrapTest(unittest.TestCase):
         self.assertEqual(out, text)
         self.assertEqual(analysis.edits, [])
 
+    def test_block_binding_is_never_wrapped(self):
+        text = '''Words {
+    text: {
+        if (a)
+            return "A build runs"
+        return "Tasks run"
+    }
+}'''
+        out, analysis = self.wrap(text)
+        self.assertEqual(out, text)
+        self.assertEqual(analysis.edits, [])
+        self.assertEqual([e.prop for e in analysis.dynamic], ["text"])
+
     def test_multiline_ternary_is_one_expression(self):
         text = '''Words {
     text: a === "x" ? "One " + b
