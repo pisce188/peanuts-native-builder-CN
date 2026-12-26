@@ -17,7 +17,7 @@ fn files(dir: &Path, root: &Path, out: &mut Vec<QResourceFile>) {
             files(&path, root, out);
         } else if matches!(
             path.extension().and_then(|e| e.to_str()),
-            Some("qml" | "svg")
+            Some("qml" | "svg" | "js")
         ) || path.file_name() == Some("qmldir".as_ref())
         {
             let alias = path
