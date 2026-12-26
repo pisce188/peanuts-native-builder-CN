@@ -32,8 +32,8 @@ pub const LATEST: &str =
     "https://github.com/davdxpx/peanuts-native-builder/releases/latest/download/release.json";
 /// The Chinese edition this builder installs (LOCAL_CHANGES.md): the release of the fork, signed with the fork's own key.
 pub const CN_REPO: &str = "pisce188/peanuts-native-CN";
-pub const CN_APK_VERSION: &str = "0.2.3.4";
-pub const CN_APK_SHA256: &str = "873d45dab7bde2c463f24945c8efd96760d6e4c8bd9ad9a10b8fd8fa4e9d6efd";
+pub const CN_APK_VERSION: &str = "0.2.3.1";
+pub const CN_APK_SHA256: &str = "b5b9fc76502a110e7baf1567d8ad03a0feca61c10a4c67e8b1688c0fe0743356";
 static RE_APK: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^PeanutsNative-(\d+\.\d+\.\d+(?:\.\d+)?)\.apk$").unwrap());
 static RE_TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^v[0-9A-Za-z.-]{1,40}$").unwrap());
