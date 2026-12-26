@@ -18,6 +18,7 @@
   - 新 QML 页面与弹层：`GameDetails.qml`、`KitDownloads.qml`、`ReportSheet.qml`、`SessionCardSheet.qml`、`SessionsSection.qml`、`TestsSheet.qml`；
   - Games 页的套件版本/更新/下载、测试报告（`crates/app/src/games.rs`、`crates/kits/src/tested.rs`）、套件源与信任状态（`crates/app/src/window.rs`、`crates/kits/src/pnk_feed.rs`、`crates/kits/src/trust.rs`）；
   - 设备会话卡片与帧率统计（`crates/devices/src/sessions.rs`）、套件准备的报错（`crates/app/src/prepare.rs`）、新增的构建问题提示（`crates/build/src/build.rs`）。
+- 游戏中文名：Games、库与设备页显示的游戏名取自 `peanuts-native-CN` 的 `release/zh-names.tsv`（与 `release/games.tsv` 的英文名对应，279 条），作为精确词条加在 `l10n/zh_CN.tsv` 末尾；`l10n/patterns_test.tsv` 的两个样例随之改成译名。
 - 本地化工具和测试：`tools/l10n/tests/`、`.github/workflows/build-windows.yml` 中的 l10n 检查步骤。
 - 中文 README：`README.md`（665646f）和 `l10n/README.md`。
 - 相关本地提交：`a23438d`、`eda9450`、`cae29bb`、`3454d8e`、`3eeb184`、`13bd521`、`665646f`。
