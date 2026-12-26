@@ -167,13 +167,14 @@ pub fn refusal(answer: &str) -> String {
     format!("Peanuts Native was not installed. The device said: {answer}")
 }
 
-/// Removes the app from the device but keeps its data (`pm uninstall -k`): the Chinese edition has the same package name, so it
-/// finds the saves, the packs, prod.keys and the settings of the official app where they were. Only the way in for a device that
-/// has the official Peanuts Native: two apps signed with different keys cannot replace one another.
+/// Removes the app from the device. Only the way in for a device that has the official Peanuts Native: it takes the app's saves
+/// and packs with it, which is why the window asks first and [`backup_app`] runs before. `pm uninstall -k` is no way in: the
+/// package setting it keeps still holds the official app's signature, and the install of the Chinese edition is refused against
+/// it (`InstallPackageHelper`'s `verifySignatures`, `INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
 pub fn uninstall(adb: &Adb, transport: &str, package: &str) -> Result<()> {
     let r = adb.shell(
         transport,
-        &format!("pm uninstall -k {}", words::quote(package)),
+        &format!("pm uninstall {}", words::quote(package)),
         crate::SHELL,
     )?;
     if r.ok() && r.out.contains("Success") {
@@ -194,8 +195,7 @@ fn transient(rel: &str) -> bool {
 }
 
 /// Copies the app's own folder on the device (`Android/data/<package>`) to `into`: its saves, the packs it built, its records.
-/// None when the device has no such folder. The copy is a safety net: [`uninstall`] keeps the folder where it is, so this only
-/// has to go back when a device removes it anyway.
+/// None when the device has no such folder. Removing the app deletes that folder, so this runs before [`uninstall`].
 pub fn backup_app(
     adb: &Adb,
     transport: &str,
@@ -269,8 +269,9 @@ fn local_tree(from: &Path) -> Result<Vec<(String, PathBuf)>> {
     Ok(out)
 }
 
-/// Puts a folder [`backup_app`] kept back on the device, into `Android/data/<package>`: for a device whose `pm uninstall -k`
-/// took the folder with it. The folders are made again with the app's own modes, as `saves` does for the files it puts back.
+/// Puts a folder [`backup_app`] kept back on the device, into `Android/data/<package>`: removing the app took that folder with
+/// it, and the Chinese edition expects the saves and packs where the official app had them. The folders are made again with the
+/// app's own modes, as `saves` does for the files it puts back.
 pub fn restore_app(adb: &Adb, transport: &str, package: &str, from: &Path) -> Result<()> {
     let root = format!("/storage/emulated/0/Android/data/{package}");
     let files = local_tree(from)?;

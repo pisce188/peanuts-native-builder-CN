@@ -881,11 +881,12 @@ fn the_official_app_is_backed_up_removed_and_the_chinese_edition_put_in_its_plac
     assert_eq!(got.step.done, "installed");
     assert_eq!(got.step.version, "0.2.3.1");
     assert_eq!(got.backup.as_deref(), Some(folder.as_path()));
-    // the official app goes with `pm uninstall -k`: its data (saves, packs, prod.keys, settings) stays on the device
+    // the official app goes with a plain `pm uninstall`: `-k` would keep its package setting, whose signature refuses the
+    // install of the Chinese edition (INSTALL_FAILED_UPDATE_INCOMPATIBLE)
     assert!(
         fake.requests()
             .iter()
-            .any(|r| r == &format!("shell:pm uninstall -k {RELEASE}")),
+            .any(|r| r == &format!("shell:pm uninstall {RELEASE}")),
         "{:?}",
         fake.requests()
     );
@@ -965,11 +966,11 @@ fn a_file_adb_may_not_read_stays_out_of_the_copy_and_the_replace_goes_on() {
     // the locked file and the app's own temp folder stay out of the copy
     assert!(!folder.join("files/saves/locked.sav").exists());
     assert!(!folder.join("files/temp").exists());
-    // on the device everything is still there: the removal kept the app's data
     assert_eq!(*phone.have.lock().unwrap(), "0.2.3.1");
+    // the save came back from the copy on the PC
     assert_eq!(
-        std::fs::read(c.tmp.join("device").join(locked.trim_start_matches('/'))).unwrap(),
-        b"the locked save"
+        std::fs::read(c.tmp.join("device").join(save.trim_start_matches('/'))).unwrap(),
+        b"the save"
     );
 }
 

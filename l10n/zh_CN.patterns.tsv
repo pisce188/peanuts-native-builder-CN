@@ -126,9 +126,9 @@
 ^Continue (.*?) where you left it on the (.*?) \((.*?)\)\?$	继续 $1 你在 $2 ($3) 上留下的位置吗？
 ^PeanutsBuilder-Linux-(.*?)-(.*?)\.AppImage$	PeanutsBuilder-Linux-$1-$2.AppImage
 ^(.*?) holds code \((.*?)\), which no kit may bring$	$1 保存代码 ($2)，套件不能带来该代码
-^It is signed with another key, so it cannot be updated in place\. Putting Peanuts Native (.*?) on the (.*?) backs the app's own folder up to (.*?), removes the official app and installs the Chinese edition\. The removal keeps the app's data: its saves, packs, prod\.keys, firmware fonts and settings stay where they are, so nothing has to be picked again\. A game may not run meanwhile\.$	它由另一个密钥签名，因此无法原地更新。把 Peanuts Native $1 装到 $2 上，会先把该应用自己的目录备份到 $3，卸载官方应用并安装中文版。卸载会保留该应用的数据：存档、包、prod.keys、固件字体和设置都留在原处，装好后不需要重新选择。过程中不能有游戏在运行。
+^It is signed with another key, so it cannot be updated in place\. Putting Peanuts Native (.*?) on the (.*?) backs the app's own folder up to (.*?), removes the official app, installs the Chinese edition and puts that folder back\. prod\.keys, the firmware fonts and the app's settings live inside the app and go with it: pick them again after the install\. A game may not run meanwhile\.$	它由另一个密钥签名，因此无法原地更新。把 Peanuts Native $1 装到 $2 上，会先把该应用自己的目录备份到 $3，卸载官方应用、安装中文版后再把这个目录放回去。prod.keys、固件字体和应用设置保存在应用内部，会随卸载一起清掉，装好后需要在应用里重新选择。过程中不能有游戏在运行。
 ^The app could not be removed\. The device said: (.*)$	无法卸载该应用。设备提示：$1
-^Peanuts Native (.*?) is on the (.*?)\. The app's saves, packs and settings are on the device; a copy of its folder is in (.*)$	Peanuts Native $1 已安装在 $2 上。该应用的存档、包和设置都在设备上；该应用自己的目录另外在电脑上存了一份：$3
+^Peanuts Native (.*?) is on the (.*?)\. The app's saves and packs are back where the app keeps them; a copy is in (.*)$	Peanuts Native $1 已安装在 $2 上。该应用的存档和包已放回设备上应用读取的位置，电脑上也留了一份：$3
 ^The backup could not be read \((.*)\)$	无法读取备份 ($1)
 ^The backup could not read (.*?) on the device \((.*)\)$	备份时无法从设备读取 $1 ($2)
 ^Peanuts Native (.*?) is on the (.*?)\. The app's saves and packs are backed up in (.*?), but they could not be put back on the device: (.*)$	Peanuts Native $1 已安装在 $2 上。该应用的存档和包已备份到 $3，但没能放回设备：$4
