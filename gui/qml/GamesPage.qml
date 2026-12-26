@@ -222,6 +222,7 @@ AppPage {
                             anchors.verticalCenter: parent.verticalCenter
                             style: "label"
                             name: row.modelData.name
+                            app: row.modelData.app || ""
                         }
                         Words {
                             x: table.versionsX

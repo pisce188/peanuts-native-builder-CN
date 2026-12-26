@@ -19,7 +19,8 @@
   - Games 页的套件版本/更新/下载、测试报告（`crates/app/src/games.rs`、`crates/kits/src/tested.rs`）、套件源与信任状态（`crates/app/src/window.rs`、`crates/kits/src/pnk_feed.rs`、`crates/kits/src/trust.rs`）；
   - 设备会话卡片与帧率统计（`crates/devices/src/sessions.rs`）、套件准备的报错（`crates/app/src/prepare.rs`）、新增的构建问题提示（`crates/build/src/build.rs`）。
 - 游戏中文名：Games、库与设备页显示的游戏名取自 `peanuts-native-CN` 的 `release/zh-names.tsv`（与 `release/games.tsv` 的英文名对应，279 条），作为精确词条加在 `l10n/zh_CN.tsv` 末尾；`l10n/patterns_test.tsv` 的两个样例随之改成译名。
-- 游戏名的英文对照小字：新组件 `gui/qml/GameName.qml`（主行 `Words` 走 `Tr.t`，命名译文与原名不同时在下面用 12 px `Look.text2` 显示英文原名，英文界面下原文相同则不显示），用在 `GamesPage.qml` 的游戏行、`GameDetails.qml` 的标题、`LibraryPage.qml` 的卡片名（这三处上游 QML 有改动，重生成 `gui/qml-zh` 时会带上）。窄窗口下以 `Setting` 单行显示的地方（库与设备页的列表行）仍是单行中文。
+- 游戏名的英文对照小字：新组件 `gui/qml/GameName.qml`（主行 `Words` 走 `Tr.t`，命名译文与原名不同时在下面用 12 px `Look.text2` 显示英文原名，英文界面下原文相同则不显示），用在 `GamesPage.qml` 的游戏行、`GameDetails.qml` 的标题、`LibraryPage.qml` 的卡片名、`LibraryDetails.qml` 的标题、`BuildPage.qml` 的主卡片名（这几处上游 QML 有改动，重生成 `gui/qml-zh` 时会带上）。窄窗口下以 `Setting` 单行显示的地方（库与设备页的列表行）仍是单行名字。
+- 游戏名按 title ID 取：`gui/qml/GameNames.js`（由 `peanuts-native-CN` 的 `release/games.json` 生成的 title ID → 英文名，281 条）供 `GameName.qml` 使用——`.nup`、dump 文件夹、已建好的包自己的名字可能是韩版/日版标题（如 `13기병방위권`），`GameName` 改按 title ID 取清单里的英文名，再由 `l10n/zh_CN.tsv` 译成中文；`app` 取自各调用处（Games 页的 feed、构建页 `page.game.app`、库 `modelData.app`）。`l10n/ignore.txt` 加了 `GameNames.js`（import 字面量不算待译文字）。
 - 本地化工具和测试：`tools/l10n/tests/`、`.github/workflows/build-windows.yml` 中的 l10n 检查步骤。
 - 中文 README：`README.md`（665646f）和 `l10n/README.md`。
 - 相关本地提交：`a23438d`、`eda9450`、`cae29bb`、`3454d8e`、`3eeb184`、`13bd521`、`665646f`。

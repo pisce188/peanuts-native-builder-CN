@@ -165,7 +165,7 @@ AppPage {
                     Column {
                         width: parent.width - 48
                         spacing: 2
-                        Words { width: parent.width; style: "name"; text: Tr.t(page.game.name || ""); maximumLineCount: 2; elide: Text.ElideRight; Accessible.role: Accessible.Heading }
+                        GameName { width: parent.width; style: "name"; name: page.game.name || ""; app: page.game.app || "" }
                         Words { width: parent.width; style: "small"; text: Tr.t(page.game.publisher || ""); visible: text !== "" }
                     }
 

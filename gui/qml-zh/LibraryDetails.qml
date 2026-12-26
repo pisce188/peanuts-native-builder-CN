@@ -32,7 +32,7 @@ Column {
                 width: parent.width - art.width - 18
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
-                Words { width: parent.width; text: Tr.t(details.p.name || ""); style: "name"; Accessible.role: Accessible.Heading }
+                GameName { width: parent.width; name: details.p.name || ""; app: details.p.app || ""; style: "name" }
                 Words { width: parent.width; visible: text !== ""; text: Tr.t(details.p.version ? "Version " + details.p.version : ""); style: "small" }
                 Chip { text: Tr.t(details.p.state === "kit" ? "New kit" : details.p.state === "old" ? "Out of date" : details.gone ? "Missing" : "Ready"); warn: details.p.state !== "ready" }
             }

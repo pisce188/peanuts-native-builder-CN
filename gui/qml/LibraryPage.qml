@@ -151,7 +151,7 @@ AppPage {
                             x: 14
                             width: card.width - 28
                             spacing: 4
-                            GameName { width: parent.width; name: card.modelData.name; style: "label" }
+                            GameName { width: parent.width; name: card.modelData.name; app: card.modelData.app || ""; style: "label" }
                             Words { width: parent.width; text: page.facts(card.modelData); style: "small"; wrapMode: Text.NoWrap; elide: Text.ElideRight; Accessible.ignored: true }
                             Item { width: 1; height: 2 }
                             Chip { text: page.stateWord(card.modelData); warn: card.modelData.state !== "ready" }

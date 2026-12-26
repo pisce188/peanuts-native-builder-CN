@@ -19,3 +19,4 @@ Pictures (*.png)
 A
 , yours
 All tests (
+GameNames.js
