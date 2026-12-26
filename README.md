@@ -13,12 +13,12 @@
 </p>
 
 <p align="center">
-  <img src="docs/builder-library-zh-1.4.6.1.png" alt="库页面：已构建的游戏、版本与就绪状态" width="760">
+  <img src="docs/builder-library-zh-1.4.8.png" alt="库页面：已构建的游戏、版本与就绪状态" width="760">
 </p>
 
 电脑构建游戏比手机快得多。把游戏拖到窗口里，点击构建，构建器就会把它复制到每一台需要的设备上，同时备份它们的存档，并在游戏停止运行时告诉你。
 
-> 本文件是本分支的简体中文 README；英文原文见上游仓库 [davdxpx/peanuts-native-builder](https://github.com/davdxpx/peanuts-native-builder)。本分支在上游基础上加入了简体中文 / English 双语层，详见下一节。
+> 本文件是本分支的简体中文 README；英文原文见上游仓库 [davdxpx/peanuts-native-builder](https://github.com/davdxpx/peanuts-native-builder)。本分支在上游基础上加入了简体中文 / English 双语层，并附带几处本地增强，详见下一节。
 
 ## 简体中文 / English
 
@@ -39,6 +39,19 @@ python3 -m tools.l10n.sync --add-missing --report
 # 在 l10n/zh_CN.tsv 和 l10n/zh_CN.patterns.tsv 中补充/校对译文
 python3 -m tools.l10n.sync --strict
 ```
+
+## 本分支相对上游的改动
+
+上游：[davdxpx/peanuts-native-builder](https://github.com/davdxpx/peanuts-native-builder)。本仓库在上游的基础上做了下面这些改动，逐条清单与上游 issue 对照在 [LOCAL_CHANGES.md](LOCAL_CHANGES.md)：
+
+1. **全界面简体中文**：`l10n/zh_CN.tsv`（1167 条精确词条）与 `l10n/zh_CN.patterns.tsv`（355 条动态文案规则）覆盖全部界面——构建与构建步骤、库与详情、设备与存档备份、游戏列表/构建套件/更新下载/测试报告、工具与设置、安装向导与确认框。默认跟随系统语言，可在 **设置 › 外观 › 语言** 实时切换，未匹配文本回退英文。
+2. **游戏中文名 + 英文原名小字**：游戏列表、游戏详情、构建页主卡片、库卡片与库详情显示中文主名，下面一行小字给出英文原名（英文界面下原文相同就不显示第二行）。
+3. **游戏名按 title ID 取**：`.nup`、转储文件夹、已建好的包自己的名字可能是韩版或日版标题（如 `13기병방위권`），界面改为按 title ID 从 `gui/qml/GameNames.js`（281 条，与 Peanuts Native 中文版的游戏清单同源）取官方英文名，再由词条表译成中文——于是显示为「十三机兵防卫圈 / 13 Sentinels: Aegis Rim (Asia)」而不是文件名。
+4. **安装中文版 Peanuts Native**：安装向导与设备卡片装的是 [Peanuts Native 中文版](https://github.com/pisce188/peanuts-native-CN) 的 APK（版本与 SHA-256 写死在 `crates/devices/src/setup.rs` 的 `CN_APK_VERSION` / `CN_APK_SHA256`，装前各自校验一次）。中文版用本仓库自己的密钥签名，与官方包无法互相覆盖，所以从官方版切换时会先照常更新、被系统以「签名不同」拒绝后再询问一次：同意则自动把设备上该应用的 `Android/data` 备份到电脑 → 卸载官方版 → 安装中文版 → 把备份放回设备。设备上版本更高的官方版只会提示，不会被动。
+5. **复制失败的诊断**：库复制失败时直接显示真实错误，并把失败行追加写入数据目录的 `logs/library-copy.log`；构建页自动复制失败的说明同样给出真实错误。
+6. **四段 hotfix 版本号**：`.github/scripts/release_version.py` 支持 `主.次.修.热修`（本分支自己的发布用，如 `1.4.8.1`）。
+7. **中文文档与截图**：本 README（其界面截图均为实际简体中文界面）、[l10n/README.md](l10n/README.md) 的翻译工具说明。
+8. **本地发布说明**：发布由本仓库的 GitHub Actions 工作流产出，不含上游的更新签名私钥，因此发布资产中没有有效的 `release.json.sig`，应用内自动更新不可用，请手动下载替换。
 
 ## 下载
 
@@ -76,7 +89,9 @@ python3 -m tools.l10n.sync --strict
 
 ### 构建
 
-<img src="docs/builder-add-zh-1.4.6.1.png" alt="将游戏拖入窗口，或选择文件、选择文件夹" width="560">
+<img src="docs/builder-building-zh-1.4.8.png" alt="构建中：左侧是游戏、进度与停止按钮，右侧是构建步骤" width="560">
+
+<img src="docs/builder-done-zh-1.4.8.png" alt="构建完成：复制到已连接的设备、导出到文件夹或打开文件夹" width="560">
 
 - **拖放游戏**：把 `.nsp`、`.xci`、`.nsz`、`.xcz` 或 `.nup` 文件，或者转储文件夹，拖到窗口上。
 - **构建前先确认**：显示游戏图片、版本和 DLC，是否支持该版本，以及空间是否充足。
@@ -100,21 +115,30 @@ python3 -m tools.l10n.sync --strict
 
 ### 设备
 
-<img src="docs/builder-devices-zh-1.4.6.1.png" alt="设备页面：通过 Wi-Fi 连接的掌机及其游戏状态" width="560">
+<img src="docs/builder-devices-zh-1.4.8.png" alt="设备页面：通过 Wi-Fi 连接的掌机及其游戏状态" width="560">
 
 - **认识每台设备**：插入手机或掌机，或通过 Wi-Fi 配对。对设备上的每个游戏，都能看到它已就绪、有更新在等待还是需要构建，即使设备已拔下也能查看。
 - **一键更新到最新**：一个按钮即可规划要构建和复制的内容、哪些放得下以及需要多久。每个游戏只构建一次，再复制到所有需要的设备。
 - **可断点续传的复制**：只发送发生变化的部分，拔掉数据线也不怕，不会留下复制了一半的游戏。
 - **设备端联动**：设备插入期间，其上的 Peanuts Native 可以显示电脑正在为它做什么，并在应用支持后一键从电脑获取游戏。
 
-<img src="docs/builder-library-copying-zh-1.4.6.1.png" alt="库页面：正在把游戏复制到掌机" width="560">
+<img src="docs/builder-copying-zh-1.4.8.png" alt="构建页：正在把游戏复制到掌机，显示速度与剩余时间" width="560">
+
+### 游戏
+
+<img src="docs/builder-games-zh-1.4.8.png" alt="游戏页面：支持的游戏、测试情况、构建套件与游戏详情" width="560">
+
+- **287 个游戏的清单**：按名称或 Title ID 查找，分成 **所有游戏 / 我的游戏 / 更新**，可以检查套件更新或导入套件。
+- **构建套件带版本**：每个游戏有哪些版本的构建套件、改了什么、谁做的、签名来源，可以获取套件、查看更新内容，也可以退回旧版本（构建会一直使用选中的版本，直到你更新）。
+- **测试情况**：按 GPU 与驱动显示玩家提交的测试结果（已游玩 / 实验性 / 未测试），**按游戏版本的测试**可以展开看具体报告。
+- **仅能在设备上构建的游戏**会在列表与详情里标注出来。
 
 ### 存档与初始化
 
 - **备份**：每次设备连接时，以及设备上的游戏关闭后，发生变化的存档都会备份到电脑上。
 - **恢复**：还原较早的存档，或把存档带到另一台设备。设备自己的存档会先被备份。
 - **在另一台设备上继续**：在 Thor 上玩过、现在插上了 Pixel？构建器会提示把较新的存档放到 Pixel 上；如果两边都发生了变化，它会询问使用哪一份。
-- **初始化新设备**：插入设备后点击 **设置**：它会安装官方 Peanuts Native，再复制放得下的游戏和你的存档。**Like my Thor** 会带上你在另一台设备上最近玩过的游戏。
+- **初始化新设备**：插入设备后点击 **设置**：它会安装 Peanuts Native（本分支装的是 [中文版](https://github.com/pisce188/peanuts-native-CN/releases/latest)），再复制放得下的游戏和你的存档。**Like my Thor** 会带上你在另一台设备上最近玩过的游戏。
 
 ### 出问题时
 
@@ -124,6 +148,16 @@ python3 -m tools.l10n.sync --strict
 ### 监视的文件夹
 
 添加你的「下载」文件夹或任意其他文件夹。当库中某个游戏的更新或 DLC 出现在其中时，构建器会提示构建它，并复制到所有拥有该游戏的设备。新游戏则会出现 **构建** 提示。
+
+### 设置
+
+<img src="docs/builder-settings-zh-1.4.8.png" alt="设置页面：外观（语言、主题、动效）、设备、存档、更新与关于" width="560">
+
+- **外观**：语言（跟随系统 / 简体中文 / English）、主题、动效。
+- **设备**：设备连接时面板显示什么、连接时是否备份存档、是否显示设备的实时日志。
+- **存档**：在这台电脑上备份存档、保留策略，以及是否在多设备之间询问使用哪份存档。
+- **更新**：检查更新，以及启动时要不要每天最多检查一次（只访问 GitHub，不发送任何数据）。
+- **关于**：构建器版本、应用与套件的来源说明。
 
 ## 工作原理
 
