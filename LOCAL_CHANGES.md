@@ -27,7 +27,7 @@
 
 ## 2. 版本号规则（本地保留）
 
-- `.github/scripts/release_version.py` 与 `tests/test_release_version.py` 支持四段 hotfix 版本（`1.4.8.1` 等）；当前 `VERSION` 为本地 hotfix `1.4.8.1`（上游基线仍是 `1.4.8`）。
+- `.github/scripts/release_version.py` 与 `tests/test_release_version.py` 支持四段 hotfix 版本（`1.4.8.1` 等）；当前 `VERSION` 仍与上游一致，为 `1.4.8`。
 - 本地 hotfix 版本号从 `1.4.8.1` 起。
 
 ## 3. 复制失败的诊断信息（本地增强）
