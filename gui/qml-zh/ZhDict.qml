@@ -1403,7 +1403,38 @@ QtObject {
         "The Legend of Heroes: Trails to Azure": "英雄传说：碧之轨迹 改",
         "SHIN MEGAMI TENSEI V: Vengeance (Asian release)": "真·女神转生V 复仇（亚洲版）",
         "Viractal": "维拉克塔尔",
-        "Nonograms Prophecy": "逻辑绘图：预言"
+        "Nonograms Prophecy": "逻辑绘图：预言",
+        "Clear search": "清除搜索",
+        "Close anyway": "仍然关闭",
+        "Create a subfolder for each game": "为每个游戏建立子文件夹",
+        "Exporting pack": "正在导出包",
+        "Looking": "正在检查",
+        "Looking for updates": "正在检查更新",
+        "Making report": "正在生成报告",
+        "Saves all builds directly into the Save to folder.": "所有构建都直接存到「保存到」文件夹。",
+        "Saves each game's .nup, cover image, and work folder in its own folder under Save to.": "每个游戏的 .nup、封面图和工作文件夹各自放在「保存到」下的单独文件夹里。",
+        "A step of it only works in Peanuts Native. Copy the game files there and use Build.": "其中一步只能在 Peanuts Native 里做。请把游戏文件复制到那里，再用「构建」。",
+        "Checking game files. Stop and close?": "正在检查游戏文件。停止并关闭？",
+        "Downloading files. Stop and close?": "正在下载文件。停止并关闭？",
+        "Deleting files. Stop and close?": "正在删除文件。停止并关闭？",
+        "Copying files. Stop and close?": "正在复制文件。停止并关闭？",
+        "Keep checking": "继续检查",
+        "Keep deleting": "继续删除",
+        "Keep downloading": "继续下载",
+        "Some files may remain on disk until you delete them again.": "部分文件可能仍留在磁盘上，直到你再次删除。",
+        "The download stops and can be started again next time.": "下载会停止，下次可以重新开始。",
+        "Wait for the save transfer to finish so the device keeps a complete save.": "等存档传输完成，设备上才会留下完整的存档。",
+        "Your game files are only read and stay unchanged.": "游戏文件只会被读取，不会改动。",
+        "Internal storage": "内部存储",
+        "SD card": "SD 卡",
+        "The pack folder is gone": "包文件夹不见了",
+        "Wait until the build finishes before deleting a pack": "等构建完成后再删除包",
+        "Wait until the build is done before importing kits": "等构建完成后再导入套件",
+        "Wait until the build is done before removing a kit": "等构建完成后再移除套件",
+        "Wait until the other device action finishes": "等上一个设备操作完成",
+        "Wait until the other save finishes": "等上一份存档传输完成",
+        "Original game files are not recorded": "没有记录原始游戏文件",
+        "Plug the device in first": "请先插入设备"
     })
     readonly property var patterns: [
         [new RegExp("^Version (.+), based on Peanuts Native (.+)$", "g"), "版本 $1，基于 Peanuts Native $2"],
@@ -1760,6 +1791,10 @@ QtObject {
         [new RegExp("^(.*) free of (.*)$", "g"), "$1 可用，共 $2"],
         [new RegExp("^The (.*)'s own$", "g"), "$1 自己的"],
         [new RegExp("^Changed (.*)$", "g"), "更改于 $1"],
-        [new RegExp("^Today (.*)$", "g"), "今天 $1"]
+        [new RegExp("^Today (.*)$", "g"), "今天 $1"],
+        [new RegExp("^(\\d+) packs have a newer build kit$", "g"), "$1 个包有更新的构建套件"],
+        [new RegExp("^(.*?)\\. Nothing is built by itself\\.$", "g"), "$1。不会自动构建任何东西。"],
+        [new RegExp("^(.*) and (\\d+) more$", "g"), "$1 等另外 $2 个"],
+        [new RegExp("^SD card \\((.+)\\)$", "g"), "SD 卡（$1）"]
     ]
 }

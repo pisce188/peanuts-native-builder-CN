@@ -1,6 +1,7 @@
 // Developed by @davdxpx
 import QtQuick
 import QtQuick.Controls.Basic
+import QtQuick.Window
 import QtQuick.Dialogs
 
 // Every pack the builder made: a grid of cards on a wide window, a list at its smallest; the picked one's details beside it or on their own.
@@ -28,6 +29,7 @@ AppPage {
 
     onShownChanged: if (shown) lib.refresh()
     onAloneChanged: flick.contentY = 0
+    function show(pack) { find.text = ""; picked = pack }
 
     // ---- Nothing built yet ----
     Card {
@@ -71,10 +73,11 @@ AppPage {
             TextField {
                 id: find
                 anchors.left: lens.right
-                anchors.right: parent.right
+                anchors.right: clearFind.visible ? clearFind.left : parent.right
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 leftPadding: 12
+                rightPadding: clearFind.visible ? 4 : 14
                 placeholderText: Tr.t("Find a pack by name")
                 placeholderTextColor: Look.text2
                 color: Look.text
@@ -85,6 +88,19 @@ AppPage {
                 background: null
                 Accessible.name: Tr.t("Find a pack")
                 Keys.onEscapePressed: text = ""
+            }
+            Tap {
+                id: clearFind
+                visible: find.text !== ""
+                anchors.right: parent.right
+                anchors.rightMargin: 4
+                anchors.verticalCenter: parent.verticalCenter
+                implicitWidth: 40
+                implicitHeight: 40
+                radius: 11
+                text: "Clear"
+                onClicked: { find.text = ""; find.forceActiveFocus() }
+                contentItem: Item { Pic { name: "close"; size: 18; anchors.centerIn: parent } }
             }
         }
         Segmented {
@@ -97,7 +113,7 @@ AppPage {
             onPick: choice => page.sort = choice
         }
     }
-    Shortcut { sequences: [StandardKey.Find]; enabled: page.shown && !page.alone; onActivated: find.forceActiveFocus() }
+    Shortcut { sequences: [StandardKey.Find]; enabled: page.shown && !page.alone && page.lib.packs.length > 0; onActivated: if (!window.hasModal()) find.forceActiveFocus() }
     Strip { width: parent.width; visible: page.lib.busy !== ""; counted: false }
     Notice {
         id: newKits
@@ -195,13 +211,24 @@ AppPage {
             onKitWanted: app => page.kitWanted(app)
         }
 
-        Words {
-            visible: page.found.length === 0
+        Column {
+            visible: !page.alone && page.found.length === 0
             width: parent.width
             topPadding: 30
-            horizontalAlignment: Text.AlignHCenter
-            color: Look.text2
-            text: Tr.t("No pack matches.")
+            spacing: 10
+            Words {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                color: Look.text2
+                text: Tr.t("No pack matches.")
+            }
+            Push {
+                visible: find.text !== ""
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: "Clear search"
+                kind: "soft"
+                onClicked: { find.text = ""; find.forceActiveFocus() }
+            }
         }
 
         side: [
@@ -243,6 +270,10 @@ AppPage {
         width: 480
         padding: 24
         modal: true
+        focus: true
+        property Item returnFocus: null
+        onAboutToShow: returnFocus = contentItem && contentItem.Window.window ? contentItem.Window.window.activeFocusItem : null
+        onClosed: if (returnFocus && returnFocus.visible && returnFocus.enabled) returnFocus.forceActiveFocus()
         Overlay.modal: Rectangle { color: "#8C000000" }
         background: Rectangle { radius: 24; color: Look.card; border.color: Look.cardStroke; border.width: 1 }
         enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Look.enter } }
@@ -250,9 +281,22 @@ AppPage {
             spacing: 10
             Words { width: parent.width; text: Tr.t("Some files it was built from are gone"); style: "heading" }
             Words { width: parent.width; text: Tr.t("Choose them again to build it. Moved or deleted:"); color: Look.text2 }
-            Repeater {
-                model: goneFiles.files
-                Words { required property string modelData; width: parent.width; text: Tr.t(modelData); style: "small"; color: Look.text; font.family: Look.mono; wrapMode: Text.WrapAnywhere }
+            Flickable {
+                width: parent.width
+                height: Math.min(contentHeight, Math.max(160, (Overlay.overlay ? Overlay.overlay.height : 600) - 280))
+                contentHeight: goneList.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: Scroller {}
+                Column {
+                    id: goneList
+                    width: parent.width
+                    spacing: 4
+                    Repeater {
+                        model: goneFiles.files
+                        Words { required property string modelData; width: parent.width; text: Tr.t(modelData); style: "small"; color: Look.text; font.family: Look.mono; wrapMode: Text.WrapAnywhere }
+                    }
+                }
             }
             Row {
                 topPadding: 10
@@ -276,6 +320,10 @@ AppPage {
         width: 500
         padding: 24
         modal: true
+        focus: true
+        property Item returnFocus: null
+        onAboutToShow: returnFocus = contentItem && contentItem.Window.window ? contentItem.Window.window.activeFocusItem : null
+        onClosed: if (returnFocus && returnFocus.visible && returnFocus.enabled) returnFocus.forceActiveFocus()
         Overlay.modal: Rectangle { color: "#8C000000" }
         background: Rectangle { radius: 24; color: Look.card; border.color: Look.cardStroke; border.width: 1 }
         enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Look.enter } }

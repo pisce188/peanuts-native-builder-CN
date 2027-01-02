@@ -363,3 +363,7 @@
 ^The (.*)'s own$	$1 自己的
 ^Changed (.*)$	更改于 $1
 ^Today (.*)$	今天 $1
+^(\d+) packs have a newer build kit$	$1 个包有更新的构建套件
+^(.*?)\. Nothing is built by itself\.$	$1。不会自动构建任何东西。
+^(.*) and (\d+) more$	$1 等另外 $2 个
+^SD card \((.+)\)$	SD 卡（$1）

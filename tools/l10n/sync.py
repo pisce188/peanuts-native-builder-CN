@@ -114,7 +114,15 @@ MAIN_LEAVE_OLD = '''            Words {
                 text: {
                     if (window.building || backend.upNext.isRunning)
                         return (window.building ? "A build runs" : "Tasks run") + (window.waiting > 0 ? " and " + (window.waiting === 1 ? "1 task waits" : window.waiting + " tasks wait") : "") + ". Stop and close?"
-                    return backend.library.busy === "copy" ? "Copying to the phone. Stop and close?" : "Exporting files. Stop and close?"
+                    if (backend.library.busy === "copy" || window.busyMoves || window.busySaves)
+                        return "Copying files. Stop and close?"
+                    if (window.busyKits || window.busyUpdate)
+                        return "Downloading files. Stop and close?"
+                    if (window.busyStorage)
+                        return "Deleting files. Stop and close?"
+                    if (window.busyCheck)
+                        return "Checking game files. Stop and close?"
+                    return "Exporting files. Stop and close?"
                 }
             }
             Words {
@@ -124,7 +132,17 @@ MAIN_LEAVE_OLD = '''            Words {
                 text: {
                     if (window.building || backend.upNext.isRunning)
                         return "Finished parts are kept. The next build goes on from there." + (window.waiting > 0 ? " The tasks that wait are still on the list next time." : "")
-                    return backend.library.busy === "copy" ? "What is already on the device stays and the next copy goes on from there." : "The export may be incomplete if you close now."
+                    if (backend.library.busy === "copy")
+                        return "What is already on the device stays and the next copy goes on from there."
+                    if (window.busySaves)
+                        return "Wait for the save transfer to finish so the device keeps a complete save."
+                    if (window.busyKits || window.busyUpdate)
+                        return "The download stops and can be started again next time."
+                    if (window.busyStorage)
+                        return "Some files may remain on disk until you delete them again."
+                    if (window.busyCheck)
+                        return "Your game files are only read and stay unchanged."
+                    return "The export may be incomplete if you close now."
                 }
             }
 '''
@@ -135,7 +153,15 @@ MAIN_LEAVE_NEW = '''            Words {
                 text: {
                     if (window.building || backend.upNext.isRunning)
                         return Tr.t((window.building ? "A build runs" : "Tasks run") + (window.waiting > 0 ? " and " + (window.waiting === 1 ? "1 task waits" : window.waiting + " tasks wait") : "") + ". Stop and close?")
-                    return Tr.t(backend.library.busy === "copy" ? "Copying to the phone. Stop and close?" : "Exporting files. Stop and close?")
+                    if (backend.library.busy === "copy" || window.busyMoves || window.busySaves)
+                        return Tr.t("Copying files. Stop and close?")
+                    if (window.busyKits || window.busyUpdate)
+                        return Tr.t("Downloading files. Stop and close?")
+                    if (window.busyStorage)
+                        return Tr.t("Deleting files. Stop and close?")
+                    if (window.busyCheck)
+                        return Tr.t("Checking game files. Stop and close?")
+                    return Tr.t("Exporting files. Stop and close?")
                 }
             }
             Words {
@@ -145,7 +171,17 @@ MAIN_LEAVE_NEW = '''            Words {
                 text: {
                     if (window.building || backend.upNext.isRunning)
                         return Tr.t("Finished parts are kept. The next build goes on from there." + (window.waiting > 0 ? " The tasks that wait are still on the list next time." : ""))
-                    return Tr.t(backend.library.busy === "copy" ? "What is already on the device stays and the next copy goes on from there." : "The export may be incomplete if you close now.")
+                    if (backend.library.busy === "copy")
+                        return Tr.t("What is already on the device stays and the next copy goes on from there.")
+                    if (window.busySaves)
+                        return Tr.t("Wait for the save transfer to finish so the device keeps a complete save.")
+                    if (window.busyKits || window.busyUpdate)
+                        return Tr.t("The download stops and can be started again next time.")
+                    if (window.busyStorage)
+                        return Tr.t("Some files may remain on disk until you delete them again.")
+                    if (window.busyCheck)
+                        return Tr.t("Your game files are only read and stay unchanged.")
+                    return Tr.t("The export may be incomplete if you close now.")
                 }
             }
 '''

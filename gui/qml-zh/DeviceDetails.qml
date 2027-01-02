@@ -1,5 +1,6 @@
 // Developed by @davdxpx
 import QtQuick
+import QtQuick.Controls.Basic
 
 // One device: who it is, its app, its storage, its games once they were read, and what can be done with it.
 Column {
@@ -71,7 +72,23 @@ Column {
                 onPick: key => details.hub.chooseApp(details.c.serial, key)
             }
         }
-        Setting { live: false; pic: "storage"; title: "Storage"; value: details.c.space || "Not read yet" }
+        Repeater {
+            model: details.c.storages || []
+            Setting {
+                required property var modelData
+                live: false
+                pic: "storage"
+                title: modelData.label
+                value: modelData.space + (modelData.gamesHere ? " · Game folder" : "")
+            }
+        }
+        Setting {
+            visible: (details.c.storages || []).length === 0
+            live: false
+            pic: "storage"
+            title: "Storage"
+            value: details.c.space || "Not read yet"
+        }
         Setting { live: false; pic: "info"; title: "Model"; value: details.modelWords() + (details.c.android ? ", Android " + details.c.android : "") }
         Setting { live: false; pic: "cores"; title: "Graphics"; value: details.c.gpu || "Unknown"; visible: details.c.gpu !== undefined }
     }
@@ -91,13 +108,24 @@ Column {
                 style: "heading"
                 Accessible.role: Accessible.Heading
             }
-            Push {
-                id: again
-                text: "Look again"
-                kind: "soft"
-                pic: "search"
-                enabled: details.c.connected === true && details.c.state === "ready"
-                onClicked: backend.watch.lookAgain(details.c.serial)
+            Row {
+                spacing: 8
+                anchors.verticalCenter: parent.verticalCenter
+                Mark {
+                    visible: backend.watch.reading.indexOf(details.c.serial) >= 0
+                    size: 20
+                    state_: "now"
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Push {
+                    id: again
+                    readonly property bool looking: backend.watch.reading.indexOf(details.c.serial) >= 0
+                    text: looking ? "Looking" : "Look again"
+                    kind: "soft"
+                    pic: "search"
+                    enabled: !looking && details.c.connected === true && details.c.state === "ready"
+                    onClicked: backend.watch.lookAgain(details.c.serial)
+                }
             }
         }
         Words { visible: !!details.c.stale; x: 10; width: parent.width - 20; text: Tr.t(details.c.stale || ""); style: "small"; color: Look.danger }
@@ -115,12 +143,20 @@ Column {
                        + (modelData.action && modelData.state !== "copying" ? (/\.$/.test(modelData.line) ? " " : ". ") + modelData.action : "")
                 trailing: Row {
                     spacing: 8
+                    Mark {
+                        visible: !!gameRow.stop && backend.reports.making === gameRow.stop.run
+                        size: 20
+                        state_: "now"
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
                     Push {
                         visible: !!gameRow.stop
-                        text: "Make a report"
+                        readonly property bool making: !!gameRow.stop && backend.reports.making === gameRow.stop.run
+                        text: making ? "Making report" : "Make a report"
                         kind: "tonal"
                         pic: "log"
                         implicitHeight: 38
+                        enabled: backend.reports.making === ""
                         Accessible.name: Tr.t("Make a report about " + (modelData.name || ""))
                         onClicked: backend.reports.make(details.c.serial, gameRow.stop.run)
                     }
@@ -150,14 +186,24 @@ Column {
             x: 10
             topPadding: 6
             bottomPadding: 4
-            Push {
-                text: details.hub.busy === "clean" ? "Cleaning up" : "Clean up " + (details.c.cleanSize || "")
-                kind: "danger"
-                pic: "close"
+            Item {
                 visible: !!details.c.cleanSize
-                enabled: details.c.connected === true && details.c.state === "ready" && details.hub.busy === ""
-                tip: details.c.connected ? "" : "Plug it in first"
-                onClicked: details.cleanUpWanted()
+                width: cleanUpBtn.implicitWidth
+                height: cleanUpBtn.implicitHeight
+                HoverHandler { id: cleanUpTip }
+                Tip {
+                    visible: !cleanUpBtn.enabled && cleanUpBtn.tip !== "" && cleanUpTip.hovered
+                    text: cleanUpBtn.tip
+                }
+                Push {
+                    id: cleanUpBtn
+                    text: details.hub.busy === "clean" ? "Cleaning up" : "Clean up " + (details.c.cleanSize || "")
+                    kind: "danger"
+                    pic: "close"
+                    enabled: details.c.connected === true && details.c.state === "ready" && details.hub.busy === ""
+                    tip: details.c.connected ? "" : "Plug it in first"
+                    onClicked: details.cleanUpWanted()
+                }
             }
         }
     }
@@ -172,15 +218,25 @@ Column {
             visible: details.c.setup === true
             onClicked: backend.setup.open(details.c.serial)
         }
-        Push {
-            readonly property string words: backend.setup.updating[details.c.serial] || ""
-            text: words || "Update Peanuts Native"
-            kind: "primary"
-            pic: "update"
+        Item {
             visible: details.c.update === true
-            enabled: details.c.connected === true && words === ""
-            tip: details.c.connected ? "" : "Plug it in first"
-            onClicked: backend.setup.update(details.c.serial)
+            width: updateAppBtn.implicitWidth
+            height: updateAppBtn.implicitHeight
+            HoverHandler { id: updateAppTip }
+            Tip {
+                visible: !updateAppBtn.enabled && updateAppBtn.tip !== "" && updateAppTip.hovered
+                text: updateAppBtn.tip
+            }
+            Push {
+                id: updateAppBtn
+                readonly property string words: backend.setup.updating[details.c.serial] || ""
+                text: words || "Update Peanuts Native"
+                kind: "primary"
+                pic: "update"
+                enabled: details.c.connected === true && words === ""
+                tip: details.c.connected ? "" : "Plug it in first"
+                onClicked: backend.setup.update(details.c.serial)
+            }
         }
         Push {
             text: "Bring it up to date"
@@ -190,22 +246,42 @@ Column {
             tip: details.c.connected ? "" : "It runs when the device is plugged in"
             onClicked: backend.upNext.bring([details.c.serial])
         }
-        Push {
-            text: details.hub.busy === "open" ? "Opening" : "Open Peanuts Native"
-            kind: "tonal"
-            pic: "play"
-            enabled: details.c.connected === true && details.c.state === "ready" && details.hub.busy === ""
-            tip: details.c.state === "game" ? "Not while a game runs" : ""
-            onClicked: details.hub.openApp(details.c.serial)
+        Item {
+            width: openAppBtn.implicitWidth
+            height: openAppBtn.implicitHeight
+            HoverHandler { id: openAppTip }
+            Tip {
+                visible: !openAppBtn.enabled && openAppBtn.tip !== "" && openAppTip.hovered
+                text: openAppBtn.tip
+            }
+            Push {
+                id: openAppBtn
+                text: details.hub.busy === "open" ? "Opening" : "Open Peanuts Native"
+                kind: "tonal"
+                pic: "play"
+                enabled: details.c.connected === true && details.c.state === "ready" && details.hub.busy === ""
+                tip: details.c.state === "game" ? "Not while a game runs" : ""
+                onClicked: details.hub.openApp(details.c.serial)
+            }
         }
         Push { text: "Rename"; pic: "settings"; enabled: details.c.serial !== undefined; onClicked: details.renameWanted() }
         Push { text: "Pair over Wi-Fi"; pic: "link"; onClicked: details.pairWanted() }
-        Push {
-            text: "Forget"
-            kind: "danger"
-            enabled: !details.c.connected
-            tip: enabled ? "" : "Unplug it first"
-            onClicked: details.forgetWanted()
+        Item {
+            width: forgetBtn.implicitWidth
+            height: forgetBtn.implicitHeight
+            HoverHandler { id: forgetTip }
+            Tip {
+                visible: !forgetBtn.enabled && forgetBtn.tip !== "" && forgetTip.hovered
+                text: forgetBtn.tip
+            }
+            Push {
+                id: forgetBtn
+                text: "Forget"
+                kind: "danger"
+                enabled: !details.c.connected
+                tip: enabled ? "" : "Unplug it first"
+                onClicked: details.forgetWanted()
+            }
         }
     }
 

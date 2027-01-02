@@ -1,6 +1,7 @@
 // Developed by @davdxpx
 import QtQuick
 import QtQuick.Controls.Basic
+import QtQuick.Window
 
 // Every device that plays Peanuts Native: cards on a wide window, a list at its smallest; the picked one beside them or on its own.
 AppPage {
@@ -78,7 +79,7 @@ AppPage {
             text: "Bring all devices up to date"
             kind: "tonal"
             pic: "build"
-            visible: page.hub.cards.filter(c => !c["new"]).length > 1 && page.width - count.implicitWidth - pairButton.width > 330
+            visible: page.hub.cards.filter(c => !c["new"]).length > 1 && parent.width - count.implicitWidth - pairButton.width > 330
             onClicked: backend.upNext.bringAll()
         }
     }
@@ -218,13 +219,17 @@ AppPage {
         width: 440
         padding: 24
         modal: true
+        focus: true
+        property Item returnFocus: null
+        onAboutToShow: returnFocus = contentItem && contentItem.Window.window ? contentItem.Window.window.activeFocusItem : null
+        onClosed: if (returnFocus && returnFocus.visible && returnFocus.enabled) returnFocus.forceActiveFocus()
         Overlay.modal: Rectangle { color: "#8C000000" }
         background: Rectangle { radius: 24; color: Look.card; border.color: Look.cardStroke; border.width: 1 }
         enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Look.enter } }
         contentItem: Column {
             spacing: 12
             Words { width: parent.width; text: Tr.t("Rename the device"); style: "heading" }
-            Field { id: name; width: parent.width; label: "Name"; onAccepted: done.clicked() }
+            Field { id: name; width: parent.width; label: "Name"; onAccepted: done.click() }
             Row {
                 topPadding: 6
                 spacing: 10
@@ -245,6 +250,10 @@ AppPage {
         width: 460
         padding: 24
         modal: true
+        focus: true
+        property Item returnFocus: null
+        onAboutToShow: returnFocus = contentItem && contentItem.Window.window ? contentItem.Window.window.activeFocusItem : null
+        onClosed: if (returnFocus && returnFocus.visible && returnFocus.enabled) returnFocus.forceActiveFocus()
         Overlay.modal: Rectangle { color: "#8C000000" }
         background: Rectangle { radius: 24; color: Look.card; border.color: Look.cardStroke; border.width: 1 }
         enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Look.enter } }
@@ -274,6 +283,10 @@ AppPage {
         width: Math.min(560, page.width - 40)
         padding: 24
         modal: true
+        focus: true
+        property Item returnFocus: null
+        onAboutToShow: returnFocus = contentItem && contentItem.Window.window ? contentItem.Window.window.activeFocusItem : null
+        onClosed: if (returnFocus && returnFocus.visible && returnFocus.enabled) returnFocus.forceActiveFocus()
         Overlay.modal: Rectangle { color: "#8C000000" }
         background: Rectangle { radius: 24; color: Look.card; border.color: Look.cardStroke; border.width: 1 }
         enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Look.enter } }
@@ -281,14 +294,27 @@ AppPage {
             spacing: 10
             Words { width: parent.width; text: Tr.t("Remove " + (cleanUp.card ? cleanUp.card.cleanSize + " from the " + cleanUp.card.name : "") + "?"); style: "heading" }
             Words { width: parent.width; color: Look.text2; text: Tr.t("These files go from the device. Games, saves and the packs the app uses stay. A file that changed since it was read is left as it is.") }
-            Repeater {
-                model: cleanUp.files
-                Words {
-                    required property var modelData
+            Flickable {
+                width: parent.width
+                height: Math.min(contentHeight, Math.max(160, (Overlay.overlay ? Overlay.overlay.height : 600) - 280))
+                contentHeight: cleanList.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: Scroller {}
+                Column {
+                    id: cleanList
                     width: parent.width
-                    style: "small"
-                    text: Tr.t(modelData.sizeWords + "  ·  " + modelData.when + "  ·  " + modelData.path)
-                    wrapMode: Text.WrapAnywhere
+                    spacing: 6
+                    Repeater {
+                        model: cleanUp.files
+                        Words {
+                            required property var modelData
+                            width: parent.width
+                            style: "small"
+                            text: Tr.t(modelData.sizeWords + "  ·  " + modelData.when + "  ·  " + modelData.path)
+                            wrapMode: Text.WrapAnywhere
+                        }
+                    }
                 }
             }
             Row {
@@ -306,17 +332,22 @@ AppPage {
     Popup {
         id: saves
         objectName: "saves"
-        property var card: null
+        property string serial: ""
+        readonly property var card: page.hub.cards.find(c => c.serial === serial) || null
         property var game: ({})
         property var found: ({})
         property string chosen: ""
-        function ask(g) { card = page.chosen; game = g; chosen = ""; refresh(); open() }
+        function ask(g) { serial = page.chosen ? page.chosen.serial : ""; game = g; chosen = ""; refresh(); open() }
         function refresh() { found = card ? backend.saves.forGame(card.serial, game.title_id || "") : ({}) }
         readonly property bool can: card !== null && card.connected === true && card.state === "ready" && backend.saves.busy === "" && !found.picked && !found.unreadable
         anchors.centerIn: Overlay.overlay
         width: Math.min(560, page.width - 40)
         padding: 24
         modal: true
+        focus: true
+        property Item returnFocus: null
+        onAboutToShow: returnFocus = contentItem && contentItem.Window.window ? contentItem.Window.window.activeFocusItem : null
+        onClosed: if (returnFocus && returnFocus.visible && returnFocus.enabled) returnFocus.forceActiveFocus()
         Overlay.modal: Rectangle { color: "#8C000000" }
         background: Rectangle { radius: 24; color: Look.card; border.color: Look.cardStroke; border.width: 1 }
         enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Look.enter } }
@@ -331,20 +362,30 @@ AppPage {
                     : (saves.found.rows || []).length ? "Backups of this game from every device. Pick one to put it on the " + (saves.card ? saves.card.name : "") + "."
                     : "No backups yet. The PC backs up the saves each time the device connects.")
             }
-            Card {
+            Flickable {
                 width: parent.width
-                pad: 6
+                height: Math.min(contentHeight, Math.max(160, (Overlay.overlay ? Overlay.overlay.height : 600) - 280))
+                contentHeight: savesCard.implicitHeight
+                clip: true
                 visible: (saves.found.rows || []).length > 0
-                Repeater {
-                    model: saves.found.rows || []
-                    Setting {
-                        required property var modelData
-                        pic: saves.chosen === modelData.id ? "check" : "copies"
-                        title: modelData.title
-                        value: modelData.value
-                        Accessible.role: Accessible.RadioButton
-                        Accessible.checked: saves.chosen === modelData.id
-                        onChosen: saves.chosen = modelData.id
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: Scroller {}
+                Card {
+                    id: savesCard
+                    width: parent.width
+                    pad: 6
+                    Repeater {
+                        model: saves.found.rows || []
+                        Setting {
+                            required property var modelData
+                            pic: saves.chosen === modelData.id ? "check" : "copies"
+                            fill: saves.chosen === modelData.id ? Look.tint : "transparent"
+                            title: modelData.title
+                            value: modelData.value
+                            Accessible.role: Accessible.RadioButton
+                            Accessible.checked: saves.chosen === modelData.id
+                            onChosen: saves.chosen = modelData.id
+                        }
                     }
                 }
             }
@@ -353,13 +394,23 @@ AppPage {
                 spacing: 10
                 anchors.right: parent.right
                 Push { id: closeSaves; text: "Close"; kind: "soft"; onClicked: saves.close() }
-                Push {
-                    text: backend.saves.busy === "put" ? "Putting it on" : "Put this save on the " + (saves.card ? saves.card.name : "")
-                    kind: "primary"
+                Item {
                     visible: (saves.found.rows || []).length > 0
-                    enabled: saves.can && saves.chosen !== ""
-                    tip: saves.card && !saves.card.connected ? "Plug it in first" : saves.card && saves.card.state === "game" ? "Not while a game runs" : ""
-                    onClicked: restore.ask()
+                    width: putSaveBtn.implicitWidth
+                    height: putSaveBtn.implicitHeight
+                    HoverHandler { id: putSaveTip }
+                    Tip {
+                        visible: !putSaveBtn.enabled && putSaveBtn.tip !== "" && putSaveTip.hovered
+                        text: putSaveBtn.tip
+                    }
+                    Push {
+                        id: putSaveBtn
+                        text: backend.saves.busy === "put" ? "Putting it on" : "Put this save on the " + (saves.card ? saves.card.name : "")
+                        kind: "primary"
+                        enabled: saves.can && saves.chosen !== ""
+                        tip: saves.card && !saves.card.connected ? "Plug it in first" : saves.card && saves.card.state === "game" ? "Not while a game runs" : ""
+                        onClicked: restore.ask()
+                    }
                 }
             }
         }
@@ -379,6 +430,10 @@ AppPage {
         width: Math.min(520, page.width - 40)
         padding: 24
         modal: true
+        focus: true
+        property Item returnFocus: null
+        onAboutToShow: returnFocus = contentItem && contentItem.Window.window ? contentItem.Window.window.activeFocusItem : null
+        onClosed: if (returnFocus && returnFocus.visible && returnFocus.enabled) returnFocus.forceActiveFocus()
         Overlay.modal: Rectangle { color: "#8C000000" }
         background: Rectangle { radius: 24; color: Look.card; border.color: Look.cardStroke; border.width: 1 }
         enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Look.enter } }
@@ -417,6 +472,9 @@ AppPage {
         width: Math.min(640, page.width - 40)
         padding: 24
         modal: true
+        focus: true
+        property Item returnFocus: null
+        onAboutToShow: returnFocus = contentItem && contentItem.Window.window ? contentItem.Window.window.activeFocusItem : null
         Overlay.modal: Rectangle { color: "#8C000000" }
         background: Rectangle { radius: 24; color: Look.card; border.color: Look.cardStroke; border.width: 1 }
         enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Look.enter } }
@@ -475,7 +533,11 @@ AppPage {
             }
         }
         onOpened: { preview.contentY = 0; copyText.forceActiveFocus() }
-        onClosed: backend.reports.closeReport()
+        onClosed: {
+            backend.reports.closeReport()
+            if (returnFocus && returnFocus.visible && returnFocus.enabled)
+                returnFocus.forceActiveFocus()
+        }
         Connections {
             target: backend.reports
             function onReportChanged() { if (backend.reports.report.folder) made.open() }
@@ -489,6 +551,10 @@ AppPage {
         width: 500
         padding: 24
         modal: true
+        focus: true
+        property Item returnFocus: null
+        onAboutToShow: returnFocus = contentItem && contentItem.Window.window ? contentItem.Window.window.activeFocusItem : null
+        onClosed: if (returnFocus && returnFocus.visible && returnFocus.enabled) returnFocus.forceActiveFocus()
         Overlay.modal: Rectangle { color: "#8C000000" }
         background: Rectangle { radius: 24; color: Look.card; border.color: Look.cardStroke; border.width: 1 }
         enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Look.enter } }
@@ -500,8 +566,17 @@ AppPage {
                 color: Look.text2
                 text: Tr.t("On the device (Android 11 and later), open Developer options › Wireless debugging and turn it on. Tap Pair device with pairing code, then type what it shows. The device and this PC need the same Wi-Fi.")
             }
-            Field { id: code; width: parent.width; label: "Wi-Fi pairing code"; hint: Tr.t("Six digits"); inputMethodHints: Qt.ImhDigitsOnly; maximumLength: 6 }
-            Field { id: address; width: parent.width; label: "IP address and port"; hint: Tr.t("For example 192.168.1.20:37123"); onAccepted: go.clicked() }
+            Field {
+                id: code
+                width: parent.width
+                label: "Wi-Fi pairing code"
+                hint: Tr.t("Six digits")
+                inputMethodHints: Qt.ImhDigitsOnly
+                maximumLength: 6
+                validator: RegularExpressionValidator { regularExpression: /\d{0,6}/ }
+                onAccepted: address.forceActiveFocus()
+            }
+            Field { id: address; width: parent.width; label: "IP address and port"; hint: Tr.t("For example 192.168.1.20:37123"); onAccepted: go.click() }
             Words {
                 width: parent.width
                 style: "small"
@@ -512,6 +587,7 @@ AppPage {
                 spacing: 10
                 anchors.right: parent.right
                 Push { text: "Cancel"; kind: "soft"; onClicked: pair.close() }
+                Mark { visible: page.hub.busy === "pair"; size: 22; state_: "now"; anchors.verticalCenter: parent.verticalCenter }
                 Push {
                     id: go
                     text: page.hub.busy === "pair" ? "Pairing" : "Pair"

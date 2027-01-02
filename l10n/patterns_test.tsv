@@ -114,3 +114,7 @@ Peanuts Native was not updated. The Peanuts Native on the device was signed with
 Peanuts Native was not updated. The app could not be removed. The device said: Failure [DELETE_FAILED_INTERNAL_ERROR]	Peanuts Native 未更新。无法卸载该应用。设备提示：Failure [DELETE_FAILED_INTERNAL_ERROR]
 The backup could not be read (Permission denied)	无法读取备份 (没有权限)
 The backup could not read files/packs/pack.tsv on the device (open failed: Permission denied)	备份时无法从设备读取 files/packs/pack.tsv (无法打开文件（没有权限）)
+2 packs have a newer build kit	2 个包有更新的构建套件
+Sea of Stars, Balatro. Nothing is built by itself.	Sea of Stars, Balatro。不会自动构建任何东西。
+Sea of Stars, Balatro and 2 more. Nothing is built by itself.	Sea of Stars, Balatro 等另外 2 个。不会自动构建任何东西。
+SD card (sdcardfs)	SD 卡（sdcardfs）
