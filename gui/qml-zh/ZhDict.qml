@@ -1795,6 +1795,8 @@ QtObject {
         [new RegExp("^(\\d+) packs have a newer build kit$", "g"), "$1 个包有更新的构建套件"],
         [new RegExp("^(.*?)\\. Nothing is built by itself\\.$", "g"), "$1。不会自动构建任何东西。"],
         [new RegExp("^(.*) and (\\d+) more$", "g"), "$1 等另外 $2 个"],
-        [new RegExp("^SD card \\((.+)\\)$", "g"), "SD 卡（$1）"]
+        [new RegExp("^SD card \\((.+)\\)$", "g"), "SD 卡（$1）"],
+        [new RegExp("^(\\d+) build kits have an update$", "g"), "$1 个构建套件有更新"],
+        [new RegExp("^(.*?)\\. Your packs keep running as they are until you build them again\\.$", "g"), "$1。重新构建之前，你的包仍按原样运行。"]
     ]
 }

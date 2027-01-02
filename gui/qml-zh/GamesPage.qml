@@ -363,7 +363,7 @@ AppPage {
     TestsSheet { id: tests }
 
     function names(games) {
-        const some = games.slice(0, 4).map(g => g.name)
+        const some = games.slice(0, 4).map(g => Tr.t(g.name))
         return some.join(", ") + (games.length > 4 ? " and " + (games.length - 4) + " more" : "")
     }
     function show(app) {

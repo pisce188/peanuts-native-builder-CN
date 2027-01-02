@@ -367,3 +367,5 @@
 ^(.*?)\. Nothing is built by itself\.$	$1。不会自动构建任何东西。
 ^(.*) and (\d+) more$	$1 等另外 $2 个
 ^SD card \((.+)\)$	SD 卡（$1）
+^(\d+) build kits have an update$	$1 个构建套件有更新
+^(.*?)\. Your packs keep running as they are until you build them again\.$	$1。重新构建之前，你的包仍按原样运行。

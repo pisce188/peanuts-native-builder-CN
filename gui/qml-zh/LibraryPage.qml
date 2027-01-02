@@ -122,7 +122,7 @@ AppPage {
         visible: page.newer.length > 0 && !page.alone && page.putAway !== key
         bad: false
         title: page.newer.length === 1 ? "1 pack has a newer build kit" : page.newer.length + " packs have a newer build kit"
-        advice: page.newer.slice(0, 4).map(p => p.name).join(", ") + (page.newer.length > 4 ? " and " + (page.newer.length - 4) + " more" : "") + ". Nothing is built by itself."
+        advice: page.newer.slice(0, 4).map(p => Tr.t(p.name)).join(", ") + (page.newer.length > 4 ? " and " + (page.newer.length - 4) + " more" : "") + ". Nothing is built by itself."
         Push {
             text: page.newer.length === 1 ? "Build it again" : page.newer.length === 2 ? "Build both again" : "Build all again"
             kind: "primary"

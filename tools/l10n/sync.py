@@ -195,12 +195,24 @@ BUILD_ADVANCED_NEW = (
     '[o.noShaders, "skip shaders"], [o.dryRun, "dry run"]].filter(x => x[0]).map(x => Tr.t(x[1]))'
 )
 
+LIBRARY_NEWER_OLD = '        advice: page.newer.slice(0, 4).map(p => p.name).join(", ")'
+LIBRARY_NEWER_NEW = '        advice: page.newer.slice(0, 4).map(p => Tr.t(p.name)).join(", ")'
+
+GAMES_NAMES_OLD = '        const some = games.slice(0, 4).map(g => g.name)'
+GAMES_NAMES_NEW = '        const some = games.slice(0, 4).map(g => Tr.t(g.name))'
+
 PATCHES: Dict[str, List[Tuple[str, str, str]]] = {
     "BuildPage.qml": [
         (BUILD_ADVANCED_OLD, BUILD_ADVANCED_NEW, "translate advanced option labels"),
     ],
     "SettingsPage.qml": [
         (SETTINGS_THEME_ANCHOR, SETTINGS_LANGUAGE_ANCHOR, "Language setting row"),
+    ],
+    "LibraryPage.qml": [
+        (LIBRARY_NEWER_OLD, LIBRARY_NEWER_NEW, "translate the game names in the newer build kit notice"),
+    ],
+    "GamesPage.qml": [
+        (GAMES_NAMES_OLD, GAMES_NAMES_NEW, "translate the game names in the build kit update notice"),
     ],
     "Main.qml": [
         (MAIN_INIT_OLD, MAIN_INIT_NEW, "initialize the language mode from prefs.lang"),
