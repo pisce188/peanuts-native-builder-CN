@@ -11,6 +11,8 @@ Column {
     property string app: ""
 
     readonly property string english: GameNames.english(app, name)
+    // 少数游戏名与界面词条同名，中文名由 GameNames.own() 直接给出，不走词表。
+    readonly property string own: GameNames.own(app)
     property string style: "label"
 
     spacing: 1
@@ -19,7 +21,7 @@ Column {
         id: primary
         width: parent.width
         style: gameName.style
-        text: Tr.t(gameName.english)
+        text: Tr.t(gameName.own !== "" ? gameName.own : gameName.english)
         wrapMode: Text.NoWrap
         elide: Text.ElideRight
         Accessible.ignored: true
