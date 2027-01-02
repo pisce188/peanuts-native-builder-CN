@@ -47,10 +47,29 @@ pub const UNSIGNED: &str =
 pub const NOT_OURS: &str = "The newest release is not signed with the builder's key, so it was not taken. Nothing was changed.";
 pub const DATA_INSIDE: &str = "This copy keeps its data inside its own folder, so the update cannot replace that folder. Nothing was changed. Unpack the new version into a new folder instead.";
 
-/// Whether `inner` is `outer` or inside it, as Windows compares paths: without case.
+/// Whether `inner` is `outer` or inside it, as Windows compares paths: without case, resolving symlinks/junctions when present.
 pub fn within(inner: &Path, outer: &Path) -> bool {
-    let low = |p: &Path| PathBuf::from(p.to_string_lossy().to_lowercase());
-    low(inner).starts_with(low(outer))
+    let norm = |p: &Path| -> PathBuf {
+        let mut cur = p.to_path_buf();
+        let mut tail = Vec::new();
+        while !cur.exists() {
+            let Some(name) = cur.file_name() else { break };
+            tail.push(name.to_os_string());
+            if !cur.pop() {
+                break;
+            }
+        }
+        let resolved = if let Ok(mut base) = fs::canonicalize(&cur) {
+            for part in tail.into_iter().rev() {
+                base.push(part);
+            }
+            base
+        } else {
+            p.to_path_buf()
+        };
+        PathBuf::from(resolved.to_string_lossy().to_lowercase())
+    };
+    norm(inner).starts_with(norm(outer))
 }
 
 /// What went wrong, in words for the window; or the user cancelled.
@@ -347,11 +366,11 @@ pub fn download(
         _ => return Err(Error::Words(OFFLINE)),
     }
     if r.status() != 416 {
-        let total = have
-            + r.headers()
-                .get("content-length")
-                .and_then(|v| v.to_str().ok()?.parse().ok())
-                .unwrap_or(0);
+        let total = r
+            .headers()
+            .get("content-length")
+            .and_then(|v| v.to_str().ok()?.parse::<u64>().ok())
+            .map_or(0, |len| have + len);
         let mut out = fs::OpenOptions::new()
             .create(true)
             .write(true)
@@ -372,6 +391,8 @@ pub fn download(
             out.write_all(&buf[..n]).map_err(io_err)?;
             have += n as u64;
         }
+        out.sync_all().map_err(io_err)?;
+        drop(out);
         progress(have, total);
     }
     if sha256(&part).ok().as_deref() != Some(sha) {
@@ -490,7 +511,13 @@ pub fn replace_appimage(new: &Path, appimage: &Path) -> Result<(), Error> {
     let target = fs::canonicalize(appimage).unwrap_or_else(|_| appimage.to_path_buf());
     let next = with_suffix(&target, ".new");
     let done = fs::copy(new, &next)
-        .and_then(|_| executable(&next))
+        .and_then(|_| {
+            fs::OpenOptions::new()
+                .write(true)
+                .open(&next)
+                .and_then(|f| f.sync_all())
+        })
+        .and_then(|()| executable(&next))
         .and_then(|()| fs::rename(&next, &target));
     if done.is_err() {
         let _ = fs::remove_file(&next);
@@ -528,10 +555,26 @@ pub fn relaunch(appimage: &Path) -> io::Result<()> {
     let cmd = relaunch_command(std::process::id(), appimage);
     let mut c = Command::new(&cmd[0]);
     c.args(&cmd[1..])
-        .current_dir(appimage.parent().unwrap_or(Path::new("/")))
+        .current_dir(
+            appimage
+                .parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or(Path::new("/")),
+        )
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
+    for var in [
+        "APPDIR",
+        "APPIMAGE",
+        "ARGV0",
+        "OWD",
+        "LD_LIBRARY_PATH",
+        "QT_PLUGIN_PATH",
+        "QML2_IMPORT_PATH",
+    ] {
+        c.env_remove(var);
+    }
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;
@@ -552,6 +595,10 @@ const PYTHON_PARTS: [(&str, &str); 3] = [
 /// the data folder `data`, which can sit inside `root`. The paths it removed.
 pub fn tidy(root: &Path, data: &Path, current: &str) -> Vec<PathBuf> {
     let mut gone = Vec::new();
+    let fail_mark = root.join("update-swap-failed.txt");
+    if fail_mark.is_file() && fs::remove_file(&fail_mark).is_ok() {
+        gone.push(fail_mark);
+    }
     let mut remove = |p: PathBuf| {
         if !within(data, &p) && fs::remove_dir_all(&p).is_ok() {
             gone.push(p);
@@ -822,7 +869,7 @@ impl Updates {
         }
         let mb = |b: u64| (b as f64 / 1048576.0).round();
         (
-            i.done as f64 / i.total as f64,
+            (i.done as f64 / i.total as f64).min(1.0),
             format!("{:.0} MB of {:.0} MB", mb(i.done), mb(i.total)),
         )
     }
@@ -871,7 +918,7 @@ impl Updates {
     fn look(&self, quiet: bool) {
         if matches!(
             self.lock().state,
-            "checking" | "downloading" | "unpacking" | "starting"
+            "checking" | "downloading" | "unpacking" | "starting" | "waiting"
         ) {
             return;
         }
@@ -879,7 +926,9 @@ impl Updates {
         let me = self.clone();
         (self.0.hooks.run)(Box::new(move || {
             let got = me.0.ops.fetch();
-            me.save(|s| s.last = Local::now().format("%Y-%m-%dT%H:%M:%S").to_string());
+            if matches!(got, Ok(_) | Err(Error::Words(NEWEST))) {
+                me.save(|s| s.last = Local::now().format("%Y-%m-%dT%H:%M:%S").to_string());
+            }
             match got {
                 Ok(r) if crate::newer(&r.builder, &me.0.current) => {
                     me.lock().release = Some(r);

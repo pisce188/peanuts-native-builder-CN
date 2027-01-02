@@ -51,10 +51,11 @@ AppPage {
             TextField {
                 id: find
                 anchors.left: lens.right
-                anchors.right: clear.left
+                anchors.right: clear.visible ? clear.left : parent.right
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 leftPadding: 12
+                rightPadding: clear.visible ? 4 : 14
                 placeholderText: "Find a game by name or title ID"
                 placeholderTextColor: Look.text2
                 color: Look.text
@@ -107,7 +108,7 @@ AppPage {
             Push { height: 48; text: "Import kits"; pic: "folder"; enabled: page.free; onClicked: picker.open() }
         }
     }
-    Shortcut { sequences: [StandardKey.Find]; enabled: page.shown && !page.alone; onActivated: find.forceActiveFocus() }
+    Shortcut { sequences: [StandardKey.Find]; enabled: page.shown && !page.alone; onActivated: if (!window.hasModal()) find.forceActiveFocus() }
 
     Strip { width: parent.width; visible: page.looking; counted: false }
     // no list on this PC yet: the question is asked here, nothing is fetched before the answer
@@ -157,8 +158,8 @@ AppPage {
         Card {
             id: table
             readonly property real kitX: width - 12 - 240
-            readonly property bool tried: page.profiles.games.some(g => g.tests.words !== undefined)   // the feed says how far kits were tried
-            readonly property bool roomy: !tried || width > 960
+            readonly property bool tried: page.profiles.games.some(g => g.tests.words !== undefined) && width >= 680   // the feed says how far kits were tried
+            readonly property bool roomy: width >= (tried ? 860 : 620)
             readonly property real triedX: tried ? kitX - 160 : kitX
             readonly property real versionsX: roomy ? triedX - 124 : triedX
 
@@ -171,6 +172,9 @@ AppPage {
                 height: 40
                 Words {
                     x: 61
+                    width: Math.max(80, (table.roomy ? table.versionsX : table.tried ? table.triedX : table.kitX) - 61 - 12)
+                    elide: Text.ElideRight
+                    wrapMode: Text.NoWrap
                     anchors.verticalCenter: parent.verticalCenter
                     style: "section"
                     text: (page.found.length === page.profiles.games.length ? "" : page.found.length + " of ") + page.profiles.games.length + " games"
@@ -191,6 +195,20 @@ AppPage {
                 boundsBehavior: Flickable.StopAtBounds
                 reuseItems: true
                 ScrollBar.vertical: Scroller {}
+                Keys.onUpPressed: {
+                    if (page.found.length === 0) return
+                    const idx = Math.max(0, page.found.findIndex(g => g.app === page.picked))
+                    const next = Math.max(0, idx - 1)
+                    page.picked = page.found[next].app
+                    list.positionViewAtIndex(next, ListView.Contain)
+                }
+                Keys.onDownPressed: {
+                    if (page.found.length === 0) return
+                    const idx = page.found.findIndex(g => g.app === page.picked)
+                    const next = Math.min(page.found.length - 1, idx + 1)
+                    page.picked = page.found[next].app
+                    list.positionViewAtIndex(next, ListView.Contain)
+                }
 
                 delegate: Tap {
                     id: row
@@ -289,14 +307,25 @@ AppPage {
                 }
             }
         }
-        Words {
+        Column {
             visible: !page.alone && page.found.length === 0
             width: parent.width
             topPadding: 30
-            horizontalAlignment: Text.AlignHCenter
-            color: Look.text2
-            text: find.text !== "" ? "No game matches. Look for updates to see the newest games."
-                : page.shows === "Updates" ? "Every kit is up to date." : "Games you built, have a kit of or have on a device show up here."
+            spacing: 10
+            Words {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                color: Look.text2
+                text: find.text !== "" ? "No game matches. Look for updates to see the newest games."
+                    : page.shows === "Updates" ? "Every kit is up to date." : "Games you built, have a kit of or have on a device show up here."
+            }
+            Push {
+                visible: find.text !== ""
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: "Clear search"
+                kind: "soft"
+                onClicked: { find.text = ""; find.forceActiveFocus() }
+            }
         }
         Words {
             visible: !page.alone && page.profiles.asOf !== ""
@@ -341,7 +370,7 @@ AppPage {
         find.text = ""
         shows = "All games"
         picked = app
-        list.positionViewAtIndex(Math.max(0, found.findIndex(g => g.app === app)), ListView.Center)
+        Qt.callLater(() => list.positionViewAtIndex(Math.max(0, found.findIndex(g => g.app === app)), ListView.Center))
     }
 
     FileDialog {

@@ -36,6 +36,10 @@ pub enum Event {
     Finished,
     /// Add update or DLC: the window opens the picker.
     MoreWanted,
+    /// A watched-folder Build is ready to start: the window asks for kits if needed, then calls `build("")`.
+    BuildWanted,
+    /// A watched-folder multi-game drop went on the queue: the window asks for kits if needed, then calls `start_list()`.
+    StartListWanted,
 }
 
 /// How a copy to the phone goes.
@@ -170,6 +174,8 @@ pub struct Builder {
     pub covers: PathBuf,
     pub keys: String,
     pub output: String,
+    /// When true and `output` is set, each game builds into `<output>/<game name>/`.
+    pub game_folder: bool,
     pub jobs: String,
     pub builder_version: String,
     pub peanuts: String,
@@ -229,6 +235,7 @@ impl Builder {
             covers: setup.covers,
             keys: setup.keys,
             output: setup.output,
+            game_folder: false,
             jobs: setup.jobs,
             builder_version: setup.builder_version,
             peanuts: setup.peanuts,
@@ -276,7 +283,10 @@ impl Builder {
 
     /// A tool or a copy runs.
     pub fn has_job(&self) -> bool {
-        self.job.is_some() || self.copying || self.preparing
+        self.job.is_some()
+            || self.copying
+            || self.preparing
+            || self.queue.entries.iter().any(|e| e.state == "running")
     }
 
     /// Something of the builder's own runs: storage deletes nothing meanwhile (the list's running covers the moment between two
@@ -302,7 +312,12 @@ impl Builder {
     }
 
     /// Takes in what finished on the threads and what the running tool printed; returns what the window should hear.
-    pub fn drain(&mut self) -> Vec<Event> {
+    pub fn drain(&mut self, devices: &[DeviceGames]) -> Vec<Event> {
+        self.drain_with(|| devices.to_vec())
+    }
+
+    /// Like [`Self::drain`], but only calls `devices` when a watched-folder scan just completed.
+    pub fn drain_with(&mut self, devices: impl FnOnce() -> Vec<DeviceGames>) -> Vec<Event> {
         let mut took = 0;
         while let Some(job) = &self.job {
             if took >= 2000 {
@@ -329,7 +344,7 @@ impl Builder {
         while let Ok(w) = self.work.1.try_recv() {
             self.take(w);
         }
-        if self.watched.drain(&[]) {
+        if self.watched.drain_with(devices) {
             self.changed();
             if self.watched.again() {
                 self.read_watched();
@@ -353,6 +368,7 @@ impl Builder {
                 };
                 self.say_unread(&found);
                 self.queue.add_found(found, &options, &self.output);
+                self.pump();
                 self.changed();
             }
             Work::More(number, game, new, (read, unread)) if number == self.read_number => {
@@ -452,6 +468,10 @@ impl Builder {
     pub fn set_output(&mut self, output: &str) {
         self.output = output.into();
         self.refresh_space();
+    }
+
+    pub fn set_game_folder(&mut self, on: bool) {
+        self.game_folder = on;
     }
 
     /// New options from the page; a picked update is checked against the profile.
@@ -584,6 +604,7 @@ impl Builder {
         self.game = Game::default();
         self.problem = Problem::default();
         self.result = BuildResult::default();
+        self.progress = Progress::default();
         self.options = Options {
             push: self.options.push,
             serial: self.options.serial.clone(),
@@ -639,7 +660,7 @@ impl Builder {
             self.queue.add_found(found, &options, &self.output);
             self.clear_game();
             if std::mem::take(&mut self.go) && self.queue.waiting() > 0 {
-                self.start_list(); // several games: they went on the list
+                self.events.push(Event::StartListWanted); // several games: they went on the list
             }
             return;
         }
@@ -667,7 +688,7 @@ impl Builder {
         let buildable = (s == "ready" || s == "version" && self.options.any_version)
             && self.game.tight != Some(true);
         if std::mem::take(&mut self.go) && buildable {
-            self.build(""); // otherwise the page says why it cannot be built
+            self.events.push(Event::BuildWanted); // otherwise the page says why it cannot be built
         }
     }
 
@@ -727,18 +748,31 @@ impl Builder {
         {
             return false;
         }
+        if self.game.support.members.is_empty()
+            && let Ok(id) = u64::from_str_radix(&self.game.app, 16)
+        {
+            let base_app = format!("{:016X}", id & !0xF);
+            let members = self.packer.members(&base_app);
+            if members.iter().any(|m| m.app == self.game.app) {
+                self.game.app = base_app;
+                self.game.support.members = members;
+            }
+        }
         if let Some(kits) = self.kits.clone()
             && !self.kits_ready
         {
             self.prepare(kits, entry);
             return true;
         }
+        let continuing = self.kits_ready;
+        let kept_started = continuing.then_some(self.started).flatten();
         self.kits_ready = false;
         let o = self.options.clone();
+        let out_dir = game_output_dir(&self.output, self.game_folder, &self.game);
         let args = BuildArgs {
             inputs: self.inputs.clone(),
             keys: self.keys.clone(),
-            output: self.output.clone(),
+            output: out_dir.clone(),
             importer: self
                 .importer
                 .as_ref()
@@ -763,7 +797,7 @@ impl Builder {
                 return false;
             }
         };
-        if !self.output.is_empty() && std::fs::create_dir_all(&self.output).is_err() {
+        if !out_dir.is_empty() && std::fs::create_dir_all(&out_dir).is_err() {
             self.toast("The folder to save to cannot be made. Choose another one in Files");
             return false;
         }
@@ -794,10 +828,23 @@ impl Builder {
         } else {
             0
         }];
-        self.show_step(first, 0, 0, "");
+        if continuing {
+            if let Some(p) = self
+                .progress
+                .step(&self.steps, true, first, 0, 0, "", Instant::now())
+            {
+                self.progress = p;
+                self.changed();
+            }
+        } else {
+            self.show_step(first, 0, 0, "");
+        }
         self.set_state("building");
         let repo = self.packer.repo.clone();
         self.start(&cmd, &repo, Running::Build);
+        if let Some(started) = kept_started {
+            self.started = Some(started);
+        }
         true
     }
 
@@ -985,6 +1032,7 @@ impl Builder {
         }
         self.copy_only = true;
         self.stopping.store(false, Ordering::SeqCst);
+        self.started = Some(Instant::now());
         self.steps = vec!["copy"];
         self.progress = Progress::default();
         self.set_state("building");
@@ -1039,6 +1087,7 @@ impl Builder {
     fn copied(&mut self, got: Result<Copied, CopyError>) {
         self.copying = false;
         if std::mem::take(&mut self.copy_only) {
+            self.started = None;
             match got {
                 Ok(c) => {
                     self.log.add(
@@ -1404,6 +1453,7 @@ impl Builder {
         self.game = entry.game.clone().unwrap_or_default();
         self.result = entry.result.clone();
         self.problem = entry.problem.clone();
+        self.progress = Progress::default();
         if entry.state == "skipped" && entry.game.is_none() {
             self.problem = Problem {
                 title: entry.reason.clone(),
@@ -1448,6 +1498,18 @@ impl Builder {
             self.add_current();
         }
         self.go();
+    }
+
+    /// Runs tasks added by a plan, rebuild, or PC link without touching the Build page's game.
+    /// If a standalone build is running, marks the queue running so `after_build` pumps when it ends.
+    pub fn run_queued(&mut self) {
+        self.queue.running = true;
+        self.queue.restored = 0;
+        self.queue.summary = None;
+        self.queue.run.clear();
+        self.queue.save();
+        self.pump();
+        self.changed();
     }
 
     fn go(&mut self) {
@@ -1560,11 +1622,10 @@ impl Builder {
     /// A build ended (one of the list's or the page's own). True when the list goes on.
     fn after_build(&mut self, id: &str, code: Option<i32>) -> bool {
         self.queue.close_log();
-        let known = self.queue.get(id).is_some();
         let (result, problem) = (self.result.clone(), self.problem.clone());
         self.queue.record_build(id, code, &result, &problem);
         self.changed();
-        if !(self.queue.running && known) {
+        if !self.queue.running {
             return false;
         }
         self.pump();
@@ -1636,4 +1697,54 @@ fn no_files(inputs: &[String]) -> Found {
         problem: Some(("The game files could not be read".into(), String::new())),
         ..Found::default()
     }
+}
+
+/// Sanitizes a game name into a safe single folder name on both Windows and Linux.
+pub fn safe_game_folder(name: &str, fallback_app: &str) -> String {
+    let raw = if name.trim().is_empty() {
+        fallback_app
+    } else {
+        name.trim()
+    };
+    let mut out: String = raw
+        .chars()
+        .map(|c| {
+            if matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*') || c.is_control() {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    let trimmed = out.trim_end_matches(['.', ' ']);
+    out = trimmed.to_string();
+    if out.is_empty() || out == "." || out == ".." {
+        let fb = fallback_app.trim();
+        out = if fb.is_empty() {
+            "game".into()
+        } else {
+            fb.into()
+        };
+    }
+    let stem = out.split('.').next().unwrap_or(&out).to_ascii_uppercase();
+    let reserved = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || (stem.len() == 4
+            && (stem.starts_with("COM") || stem.starts_with("LPT"))
+            && matches!(stem.as_bytes()[3], b'1'..=b'9'));
+    if reserved {
+        out.push('_');
+    }
+    out
+}
+
+/// Effective output folder for a build: `<output>/<game name>` when per-game subfolders are enabled and `output` is set.
+pub fn game_output_dir(output: &str, game_folder: bool, game: &Game) -> String {
+    let trimmed = output.trim();
+    if !game_folder || trimmed.is_empty() {
+        return trimmed.to_string();
+    }
+    Path::new(trimmed)
+        .join(safe_game_folder(&game.name, &game.app))
+        .to_string_lossy()
+        .into_owned()
 }

@@ -251,6 +251,11 @@ impl TrustManager {
         let mut status = self.read_status();
         let del = self.read_cached_toml("delegations.toml");
         let rev = self.read_cached_toml("revocations.toml");
+        if status.revocations_serial > 0 && rev.is_none() {
+            return Err(refused(
+                "cached revocation list is missing; connect online to refresh trust before trusting delegated keys",
+            ));
+        }
         match TrustStore::load(
             &self.root_keys,
             del.as_deref(),
@@ -268,6 +273,11 @@ impl TrustManager {
                 Ok((store, status))
             }
             Err(err) => {
+                if status.revocations_serial > 0 {
+                    return Err(refused(format!(
+                        "cached revocation list is missing or invalid ({err}); connect online to refresh trust before trusting delegated keys"
+                    )));
+                }
                 let fallback = TrustStore::load(&self.root_keys, None, None, 0, 0)
                     .map_err(|e| refused(format!("bundled root keys are invalid: {e}")))?;
                 status.root_key_id = fallback
@@ -354,13 +364,18 @@ pub(crate) fn write_atomic(dest: &Path, bytes: &[u8]) -> io::Result<()> {
     if let Some(parent) = dest.parent() {
         fs::create_dir_all(parent)?;
     }
-    let tmp = dest.with_extension(format!("tmp.{}", std::process::id()));
-    let res = fs::write(&tmp, bytes).and_then(|()| {
-        if dest.exists() {
-            let _ = fs::remove_file(dest);
-        }
-        fs::rename(&tmp, dest)
-    });
+    static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let mut tmp = dest.as_os_str().to_owned();
+    tmp.push(format!(".tmp.{}.{n}", std::process::id()));
+    let tmp = PathBuf::from(tmp);
+    let res = fs::File::create(&tmp)
+        .and_then(|mut f| {
+            use std::io::Write;
+            f.write_all(bytes)?;
+            f.sync_all()
+        })
+        .and_then(|()| fs::rename(&tmp, dest));
     if res.is_err() {
         let _ = fs::remove_file(&tmp);
     }
@@ -404,4 +419,36 @@ fn bytes_to_hex(bytes: &[u8; 32]) -> String {
         let _ = write!(&mut out, "{b:02x}");
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn write_atomic_overwrites_existing_file_cleanly() {
+        let dir = std::env::temp_dir().join(format!("pnb-trust-atomic-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let path = dir.join("feed.json");
+        write_atomic(&path, br#"{"v":1}"#).unwrap();
+        write_atomic(&path, br#"{"v":2}"#).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), br#"{"v":2}"#);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn load_active_fails_closed_when_revocations_missing_or_corrupt() {
+        let dir = std::env::temp_dir().join(format!("pnb-trust-failclosed-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let mgr = TrustManager::new(dir.clone(), Vec::new());
+        let state = TrustStatus {
+            revocations_serial: 2,
+            ..TrustStatus::default()
+        };
+        mgr.write_status(&state).unwrap();
+        assert!(matches!(mgr.load_active(), Err(Error::Refused(_))));
+        fs::write(dir.join("revocations.toml"), b"not valid toml {{{").unwrap();
+        assert!(matches!(mgr.load_active(), Err(Error::Refused(_))));
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

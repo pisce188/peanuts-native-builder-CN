@@ -294,36 +294,46 @@ pub struct Space {
 }
 
 pub fn space(data: &Path) -> Space {
-    fn size(p: &Path) -> u64 {
-        std::fs::read_dir(p)
-            .map(|r| {
-                r.flatten()
-                    .map(|e| {
-                        let p = e.path();
-                        if p.is_dir() {
-                            size(&p)
-                        } else {
-                            std::fs::metadata(&p).map_or(0, |m| m.len())
-                        }
-                    })
-                    .sum()
-            })
-            .unwrap_or(0)
-    }
-    let mut out = Space {
-        size: size(&store(data)),
-        ..Space::default()
-    };
-    let mut games = HashSet::new();
-    for game in dirs(&store(data)) {
-        for device in dirs(&game) {
-            let n = jsons(&device).len();
-            out.backups += n;
-            if n > 0 {
-                games.insert(file_name(&game));
+    fn walk(
+        p: &Path,
+        depth: usize,
+        game: Option<&str>,
+        out: &mut Space,
+        games: &mut HashSet<String>,
+    ) {
+        let Ok(entries) = std::fs::read_dir(p) else {
+            return;
+        };
+        for e in entries.flatten() {
+            let path = e.path();
+            let Ok(ft) = e.file_type() else {
+                continue;
+            };
+            let name = e.file_name().to_string_lossy().into_owned();
+            if ft.is_dir() {
+                if depth == 0 {
+                    let g = (name != "objects").then_some(name.as_str());
+                    walk(&path, 1, g, out, games);
+                } else if depth == 1 && game.is_some() {
+                    walk(&path, 2, game, out, games);
+                } else {
+                    walk(&path, depth + 1, None, out, games);
+                }
+            } else {
+                out.size += e.metadata().map_or(0, |m| m.len());
+                if depth == 2
+                    && name.ends_with(".json")
+                    && let Some(g) = game
+                {
+                    out.backups += 1;
+                    games.insert(g.to_string());
+                }
             }
         }
     }
+    let mut out = Space::default();
+    let mut games = HashSet::new();
+    walk(&store(data), 0, None, &mut out, &mut games);
     out.games = games.len();
     out
 }
@@ -935,7 +945,14 @@ pub fn put_as(
             wrong.insert(p.clone());
         }
     }
+    let drop_tmps = |tmps: &[String]| {
+        if !tmps.is_empty() {
+            let rm: Vec<Vec<String>> = tmps.iter().map(|t| cmd(&["rm", "-rf", t])).collect();
+            let _ = sh(adb, transport, &rm);
+        }
+    };
     if !wrong.is_empty() {
+        drop_tmps(&tmps);
         let named: Vec<&str> = wrong.iter().take(3).map(String::as_str).collect();
         return Err(Error::Save(format!(
             "The copy on the device is not right ({}). Nothing was replaced",
@@ -943,6 +960,7 @@ pub fn put_as(
         )));
     }
     if tasks::game_busy(adb, transport, package)? {
+        drop_tmps(&tmps);
         return Err(Error::game(
             "A game started on the device. Nothing was replaced.",
         ));
@@ -1360,6 +1378,28 @@ impl SavesModel {
                 name: name.clone(),
             });
         }
+    }
+
+    /// Checks whether the next offer can be restored right now without consuming it.
+    pub fn can_put(
+        &self,
+        hub: &devices::Hub,
+        ident: &str,
+    ) -> std::result::Result<(), &'static str> {
+        let Some(q) = self.offers.first() else {
+            return Ok(());
+        };
+        if ident != q.theirs {
+            return Ok(());
+        }
+        let transport = hub.transport(&q.serial);
+        if transport.is_empty() {
+            return Err("Plug the device in first");
+        }
+        if !self.busy.is_empty() || self.working.contains(&q.serial) {
+            return Err("Wait until the other save finishes");
+        }
+        Ok(())
     }
 
     /// The answer to the question shown: `ident` is the save to put on the device; "" (Not now) or the device's own save puts
