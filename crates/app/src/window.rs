@@ -46,7 +46,7 @@ pub const PROJECT_URL: &str = "https://github.com/igawa6/peanuts-native";
 pub const KITS_URL: &str = kits::KITS_REPO_URL;
 
 /// The settings the window keeps (builder_app.PREFS), in 1.2's keys.
-const PREFS: [&str; 11] = [
+const PREFS: [&str; 12] = [
     "theme",
     "motion",
     "keys",
